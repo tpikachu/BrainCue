@@ -1,0 +1,42 @@
+{
+  "about": "One pass over every control in the interactive bar (client coordinates from ui/index.html), with a snapshot after each. The stand-in is clicked first so it holds focus, as a call window would.",
+  "steps": [
+    { "op": "find", "title": "BC-SPIKE call window", "as": "stage" },
+    { "op": "find", "title": "BC-SPIKE ", "as": "bar" },
+    { "op": "snap", "label": "baseline" },
+    { "op": "click", "target": "stage", "dx": 900, "dy": 820 },
+    { "op": "wait", "ms": 400 },
+    { "op": "snap", "label": "stage focused" },
+
+    { "op": "click", "target": "bar", "dx": 176, "dy": 28, "settle_ms": 700 },
+    { "op": "snap", "label": "native select open" },
+    { "op": "click", "target": "stage", "dx": 900, "dy": 820 },
+    { "op": "wait", "ms": 400 },
+
+    { "op": "click", "target": "bar", "dx": 291, "dy": 28, "settle_ms": 400 },
+    { "op": "snap", "label": "custom dropdown open" },
+    { "op": "click", "target": "bar", "dx": 291, "dy": 28 },
+
+    { "op": "hover", "target": "bar", "dx": 381, "dy": 28, "settle_ms": 1800 },
+    { "op": "snap", "label": "tooltip shown" },
+    { "op": "hover", "target": "stage", "dx": 900, "dy": 820 },
+
+    { "op": "click", "target": "bar", "dx": 300, "dy": 130, "button": "right", "settle_ms": 800 },
+    { "op": "snap", "label": "context menu open" },
+    { "op": "click", "target": "stage", "dx": 900, "dy": 820 },
+    { "op": "wait", "ms": 400 },
+
+    { "op": "click", "target": "bar", "dx": 486, "dy": 28, "settle_ms": 400 },
+    { "op": "snap", "label": "text input clicked" },
+    { "op": "type", "text": "abc" },
+    { "op": "wait", "ms": 300 },
+    { "op": "snap", "label": "after typing abc" },
+    { "op": "click", "target": "stage", "dx": 900, "dy": 820 },
+    { "op": "wait", "ms": 300 },
+
+    { "op": "drag", "target": "bar", "dx": 40, "dy": 20, "by_x": 400, "by_y": 200, "ms": 3000, "steps": 180 },
+    { "op": "snap", "label": "after slow drag" },
+    { "op": "drag", "target": "bar", "dx": 40, "dy": 20, "by_x": 500, "by_y": 250, "ms": 300, "steps": 30 },
+    { "op": "snap", "label": "after fast drag" }
+  ]
+}

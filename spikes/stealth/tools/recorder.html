@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>M0 recorder</title>
+<style>
+  html, body { margin: 0; background: #202226; color: #c8cad0; font: 13px/1.4 "Segoe UI", sans-serif; }
+  body { padding: 10px; }
+  b { color: #eee; }
+</style>
+</head>
+<body>
+<div><b id="name">M0 recorder</b></div>
+<div id="status">starting…</div>
+<script type="module">
+  // Records exactly what a web page's screen share delivers (the API Google
+  // Meet uses), and checks EVERY delivered frame for the live bar's marker.
+  // No preview is shown (it would be captured itself).
+  import { analyzeFrame, newSummary, addFrame } from './analysis.js';
+
+  const q = new URLSearchParams(location.search);
+  const name = q.get('name') || 'rec';
+  const seconds = Number(q.get('seconds') || 150);
+  const mode = q.get('mode') || 'screen'; // screen | window
+  const rects = q.get('rects') ? JSON.parse(q.get('rects')) : {};
+  const origin = q.get('origin') ? JSON.parse(q.get('origin')) : null;
+  const status = document.getElementById('status');
+  document.getElementById('name').textContent = name;
+  const post = (path, body) => fetch(path, { method: 'POST', body }).catch(() => {});
+  const log = (o) => post('/log/' + name, JSON.stringify({ t: performance.now(), ...o }) + '\n');
+
+  async function main() {
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: { ideal: 30 } },
+        audio: false,
+        selfBrowserSurface: 'exclude',
+        surfaceSwitching: 'exclude',
+      });
+    } catch (e) {
+      log({ ev: 'error', where: 'getDisplayMedia', message: String(e) });
+      status.textContent = 'getDisplayMedia failed: ' + e;
+      return;
+    }
+    const track = stream.getVideoTracks()[0];
+    const settings = track.getSettings();
+    log({ ev: 'track', label: track.label, settings, userAgent: navigator.userAgent });
+
+    // Evidence recording (full resolution, VP9).
+    const chunks = [];
+    const rec = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 6_000_000 });
+    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    rec.start(1000);
+
+    // Frame-by-frame check on a clone of the same track.
+    const proc = new MediaStreamTrackProcessor({ track: track.clone() });
+    const reader = proc.readable.getReader();
+    const summary = newSummary(Object.keys(rects), 12);
+    let canvas, ctx, lastTs = null, gaps = 0, maxGapMs = 0, index = 0;
+    const perFrame = [];
+    const t0 = performance.now();
+    while (performance.now() - t0 < seconds * 1000) {
+      const { value: frame, done } = await reader.read();
+      if (done) break;
+      // Half resolution: the marker blocks are >= 96x40 px, still >= 900 px here.
+      const w = Math.round(frame.displayWidth / 2), h = Math.round(frame.displayHeight / 2);
+      if (!canvas || canvas.width !== w || canvas.height !== h) {
+        canvas = new OffscreenCanvas(w, h);
+        ctx = canvas.getContext('2d', { willReadFrequently: true });
+      }
+      ctx.drawImage(frame, 0, 0, w, h);
+      const ts = frame.timestamp / 1000; // µs → ms
+      frame.close();
+      if (lastTs !== null) {
+        const gap = ts - lastTs;
+        maxGapMs = Math.max(maxGapMs, gap);
+        if (gap > 100) gaps++; // > 3 frames at 30 fps
+      }
+      lastTs = ts;
+      const img = ctx.getImageData(0, 0, w, h);
+      const f = analyzeFrame(img.data, w, h, mode === 'screen' && origin ? { rects, origin } : null);
+      addFrame(summary, f, index);
+      perFrame.push([index, Math.round(ts), f.magenta, f.cyan, f.stray, ...Object.values(f.counts)]);
+      if (perFrame.length >= 300) post('/log/' + name + '-frames', perFrame.splice(0).map((r) => JSON.stringify(r)).join('\n') + '\n');
+      index++;
+      if (index % 30 === 0) status.textContent = `${Math.round((performance.now() - t0) / 1000)} s, ${index} frames, magenta frames ${summary.anyMagentaFrames}`;
+    }
+    if (perFrame.length) post('/log/' + name + '-frames', perFrame.map((r) => JSON.stringify(r)).join('\n') + '\n');
+    reader.cancel();
+    rec.stop();
+    await new Promise((r) => (rec.onstop = r));
+    track.stop();
+    const blob = new Blob(chunks, { type: 'video/webm' });
+    await fetch('/upload/' + name + '.webm', { method: 'POST', body: blob });
+    log({ ev: 'done', seconds, frames: index, frameGapsOver100ms: gaps, maxFrameGapMs: maxGapMs, webmBytes: blob.size, rectOrder: Object.keys(rects), summary });
+    status.textContent = 'done';
+  }
+  main();
+</script>
+</body>
+</html>

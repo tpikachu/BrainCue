@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The spike's web view may only start a window drag (the bar's drag region). Nothing else.",
+  "windows": ["*"],
+  "permissions": ["core:window:allow-start-dragging"]
+}
