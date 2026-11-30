@@ -6,8 +6,8 @@ Two engineer sessions work in parallel, on separate branches and worktrees. Neit
 
 | Session | Assignment | Branch | Worktree | Hand-back |
 | --- | --- | --- | --- | --- |
-| Braincue fullstack engineer | M0, the stealth spike | `v3/m0-stealth` | `bc-v3-m0` | `docs/v3/results/M0.md` |
-| Braincue - Full stack engineer | S1, the speech-model spike (the measurement half of M3) | `v3/s1-speech` | `bc-v3-s1` | `docs/v3/results/S1.md` |
+| Braincue - Engineer 2 | M0, the stealth spike | `v3/m0-stealth` | `bc-v3-m0` | `docs/v3/results/M0.md` |
+| Braincue - Engineer 1 | S1, the speech-model spike (the measurement half of M3) | `v3/s1-speech` | `bc-v3-s1` | `docs/v3/results/S1.md` |
 
 Both branches start from `v3/main`. Worktrees go next to the main folder (`C:\Users\Dev\Desktop\Braincue\`). Never switch branches in the shared main folder `BrainCue`; other sessions use it.
 
