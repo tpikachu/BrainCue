@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BrainCue first run</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#a5a6fb}a:hover{color:#c7c8fd}
+</style>
+</helmet>
+<div style="width: 1200px; height: 760px; box-sizing: border-box; background: #0b0d12; color: #e7e9ee; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+  <div style="height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid #1d212b; background: #0e1118">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7c7df7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12h8M12 8v8"></path></svg>
+    <span style="font-size: 13px; font-weight: 600; letter-spacing: 0.2px">BrainCue</span>
+  </div>
+  <div style="flex: 1; display: flex; align-items: center; justify-content: center">
+    <form style="width: 480px; display: flex; flex-direction: column; gap: 22px">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.4px">Set up BrainCue</h1>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #9aa1ae">One screen, then you're ready to start. Everything stays on this computer, except what an answer sends to your AI provider.</p>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <label for="name" style="font-size: 13px; font-weight: 600">Your name</label>
+        <input id="name" value="Alex Morgan" style="height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; border: 1px solid #2a2f3b; background: #12151c; color: #e7e9ee; font: inherit; font-size: 15px">
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 13px; font-weight: 600">Résumé <span style="font-weight: 400; color: #9aa1ae">(optional — you can add it at Start)</span></span>
+        <label for="resume" style="height: 96px; border-radius: 12px; border: 1.5px dashed #3a4050; background: #10131a; display: flex; align-items: center; justify-content: center; gap: 12px; cursor: pointer">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#a5a6fb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"></path><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path></svg>
+          <span style="font-size: 14px; color: #c9cdd6">Drop a PDF or DOCX, or <span style="color: #a5a6fb; font-weight: 600">browse</span></span>
+        </label>
+        <input id="resume" type="file" style="display: none">
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <label for="key" style="font-size: 13px; font-weight: 600">OpenAI API key</label>
+        <input id="key" type="password" value="sk-proj-xxxxxxxxxxxx" style="height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; border: 1px solid #2a2f3b; background: #12151c; color: #e7e9ee; font: inherit; font-size: 15px">
+        <span style="font-size: 12px; color: #9aa1ae">Encrypted on this computer. Checked when you continue.</span>
+      </div>
+
+      <button type="button" style="height: 48px; border: 0; border-radius: 12px; background: #4f46e5; color: #ffffff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Continue</button>
+    </form>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

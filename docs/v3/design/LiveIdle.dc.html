@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>In session, before the first question</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#a5a6fb}a:hover{color:#c7c8fd}
+</style>
+</helmet>
+<div style="width: 1200px; height: 720px; box-sizing: border-box; background: #1a1c20; font-family: Inter, system-ui, sans-serif; color: #e7e9ee; position: relative; overflow: hidden">
+  <div aria-hidden="true" style="position: absolute; inset: 0; padding: 120px 80px 60px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+    <div style="border-radius: 18px; background: #2a2d33; display: flex; align-items: flex-end; padding: 16px"><span style="font-size: 14px; color: #8d9099">Interviewer</span></div>
+    <div style="border-radius: 18px; background: #24272c; display: flex; align-items: flex-end; padding: 16px"><span style="font-size: 14px; color: #8d9099">You</span></div>
+  </div>
+
+  <div style="position: absolute; top: 16px; left: 240px; width: 720px; display: flex; flex-direction: column; gap: 8px">
+    <div style="height: 56px; box-sizing: border-box; padding: 0 8px 0 16px; border-radius: 16px; border: 1px solid #2f3542; background: rgba(14, 17, 24, 0.94); display: flex; align-items: center; gap: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.45)">
+      <span style="width: 9px; height: 9px; border-radius: 5px; background: #4ade80"></span>
+      <span style="font-size: 13px; font-weight: 600; white-space: nowrap">Listening · 0:42</span>
+      <span style="width: 1px; height: 24px; background: #2a2f3b"></span>
+      <span style="flex: 1; min-width: 0; font-size: 14px; color: #8a91a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">…thanks for joining, so to start, could you tell me a bit about</span>
+      <button type="button" aria-label="Screenshot an area (Ctrl+Shift+U)" style="width: 40px; height: 40px; border-radius: 10px; border: 0; background: #1b1f2a; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9cdd6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"></path></svg></button>
+      <button type="button" aria-label="Mute your microphone" style="width: 40px; height: 40px; border-radius: 10px; border: 0; background: #1b1f2a; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9cdd6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></button>
+      <button type="button" aria-label="Hidden from screen share" aria-pressed="true" style="height: 40px; padding: 0 10px; border-radius: 10px; border: 0; background: #262a5a; color: #c7c8fd; font: inherit; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c7c8fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-2.6 3.2M6.3 7.6A17 17 0 0 0 3 12s4 6 9 6a9 9 0 0 0 4.1-1"></path></svg>Hidden</button>
+      <button type="button" aria-label="Menu" style="width: 40px; height: 40px; border-radius: 10px; border: 0; background: #1b1f2a; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="#c9cdd6" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+    </div>
+
+    <div style="box-sizing: border-box; padding: 16px; border-radius: 14px; border: 1px solid #2f3542; background: rgba(18, 21, 28, 0.94); display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 14px; font-weight: 600">Answers drop down here, right under the camera, as the question is asked.</span>
+      <div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 14px; font-size: 13px; color: #c9cdd6; align-items: center">
+        <span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #1b1f2a; justify-self: start">Ctrl + Shift + U</span><span>Screenshot an area, for a coding question or a diagram</span>
+        <span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #1b1f2a; justify-self: start">Ctrl + Shift + H</span><span>Hide or show BrainCue</span>
+        <span style="font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #1b1f2a; justify-self: start">Ctrl + Enter</span><span>Answer what was just said, now</span>
+      </div>
+      <button type="button" style="align-self: flex-end; height: 34px; padding: 0 14px; border-radius: 8px; border: 0; background: #4f46e5; color: #ffffff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Got it</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

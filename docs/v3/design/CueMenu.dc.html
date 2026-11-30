@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cue Card menu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#a5a6fb}a:hover{color:#c7c8fd}
+</style>
+</helmet>
+<div style="width: 320px; height: 520px; box-sizing: border-box; background: #0b0d12; padding: 12px; font-family: Inter, system-ui, sans-serif; color: #e7e9ee">
+  <div role="menu" aria-label="Cue Card menu" style="height: 100%; box-sizing: border-box; border-radius: 14px; border: 1px solid #2f3542; background: #181c25; padding: 14px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <label for="opacity" style="font-size: 13px; font-weight: 600; display: flex; justify-content: space-between">Transparency <span style="font-weight: 400; color: #9aa1ae">85%</span></label>
+      <input id="opacity" type="range" min="40" max="100" value="85" style="width: 100%; accent-color: #7c7df7">
+    </div>
+    <div style="height: 1px; background: #262b36"></div>
+
+    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer">
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Hide from screen share</span><span style="font-size: 12px; color: #9aa1ae">Invisible to Zoom, Meet, Teams, recorders</span></span>
+      <input type="checkbox" checked role="switch" style="width: 40px; height: 22px; accent-color: #7c7df7">
+    </label>
+    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer">
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Keep on top <span style="font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 6px; background: #262a5a; color: #c7c8fd">Ctrl+Shift+T</span></span><span style="font-size: 12px; color: #9aa1ae">Stays above the call window</span></span>
+      <input type="checkbox" checked role="switch" style="width: 40px; height: 22px; accent-color: #7c7df7">
+    </label>
+    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer">
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Click-through <span style="font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 6px; background: #262a5a; color: #c7c8fd">Ctrl+Shift+X</span></span><span style="font-size: 12px; color: #9aa1ae">Clicks pass to the window behind</span></span>
+      <input type="checkbox" role="switch" style="width: 40px; height: 22px; accent-color: #7c7df7">
+    </label>
+    <div style="height: 1px; background: #262b36"></div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 13px; font-weight: 600">Answer length</span>
+      <div role="group" aria-label="Answer length" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+        <button type="button" aria-pressed="true" style="height: 34px; border-radius: 8px; border: 0; background: #4f46e5; color: #ffffff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Short</button>
+        <button type="button" aria-pressed="false" style="height: 34px; border-radius: 8px; border: 1px solid #2f3542; background: transparent; color: #c9cdd6; font: inherit; font-size: 13px; cursor: pointer">Default</button>
+        <button type="button" aria-pressed="false" style="height: 34px; border-radius: 8px; border: 1px solid #2f3542; background: transparent; color: #c9cdd6; font: inherit; font-size: 13px; cursor: pointer">Detailed</button>
+      </div>
+    </div>
+    <span style="flex: 1"></span>
+    <a href="Settings.dc.html" role="menuitem" style="font-size: 14px; text-decoration: none; color: #c9cdd6">All settings…</a>
+    <button type="button" role="menuitem" style="height: 40px; border-radius: 10px; border: 1px solid #5b2330; background: transparent; color: #f87171; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">End session</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":320,"height":520}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

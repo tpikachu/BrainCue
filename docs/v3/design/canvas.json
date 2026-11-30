@@ -1,0 +1,26 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-11-30T09:00:00Z" },
+  "title": "BrainCue 3 — simple flow",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1200, "h": 760, "title": "1 · First run: one screen" },
+    "Home.dc.html": { "x": 1280, "y": 0, "w": 1200, "h": 760, "title": "2 · Home: profile, Start, documents" },
+    "Setup.dc.html": { "x": 2560, "y": 0, "w": 1200, "h": 760, "title": "3 · Interview setup: one sheet, prefilled" },
+    "CueMenu.dc.html": { "x": 520, "y": 900, "w": 320, "h": 520, "title": "Live menu (⋯)" },
+    "Settings.dc.html": { "x": 920, "y": 900, "w": 960, "h": 760, "title": "Settings: one page" },
+    "LiveIdle.dc.html": { "x": 0, "y": 2100, "w": 1200, "h": 720, "title": "4 · In session: before the first question" },
+    "LiveAnswer.dc.html": { "x": 1280, "y": 2100, "w": 1200, "h": 720, "title": "5 · In session: answering" },
+    "LiveCoding.dc.html": { "x": 2560, "y": 2100, "w": 1200, "h": 720, "title": "6 · Live coding: screenshot answer" }
+  },
+  "order": ["Main.dc.html", "Home.dc.html", "Setup.dc.html", "CueMenu.dc.html", "Settings.dc.html", "LiveIdle.dc.html", "LiveAnswer.dc.html", "LiveCoding.dc.html"],
+  "notes": {
+    "title": { "x": 0, "y": -300, "kind": "title1", "text": "BrainCue 3 — from launch to a live answer in a few clicks", "maxW": 3760 },
+    "today": { "x": 1960, "y": 900, "w": 520, "size": "m", "fill": "blue", "text": "Today: install → live answer\n~15 clicks, 4 inputs, 2 file dialogs, and leaving the start modal to upload a résumé. Plus a 13-step tour. Documents live in 3–4 places.\n\nNew\nFirst run: 1 screen (name, résumé optional, key).\nNext time: Home → Continue → Start = 2 clicks; the sheet is filled in from last time.\nDocuments: one list per profile, picked per session, droppable anywhere." },
+    "removed": { "x": 2560, "y": 900, "w": 520, "size": "m", "fill": "orange", "text": "Removed\nLibrary, Spaces, Memory and memory review, Insights, Sparring, Tailor, Story bank, Companion (tone, humor, presence, budget), tours, per-task model pickers, provider tiles, DB Explorer.\n\nKept\nProfiles, documents, session types, Resume, the live bar, screenshot solving, hiding from screen share." },
+    "speed": { "x": 3160, "y": 900, "w": 600, "size": "m", "fill": "green", "text": "How the first sentence arrives in ~0.1 s\n1. At Start, answers to the ~30 likeliest questions are prepared from the résumé, JD and scenario.\n2. Nemotron on this PC transcribes while the interviewer speaks, and detects the question before they finish.\n3. A detected question is matched locally to a prepared answer: shown at once.\n4. No match: the answer request to your AI model starts before the speaker finishes, and is dropped if the question turns out different.\nA cloud model starting after the question ends cannot meet 0.1 s (measured: ~2.4 s)." },
+    "live": { "x": 0, "y": 1820, "kind": "title1", "text": "In session — one slim bar under the camera, answers drop down", "maxW": 3760 }
+  },
+  "designSystems": []
+}

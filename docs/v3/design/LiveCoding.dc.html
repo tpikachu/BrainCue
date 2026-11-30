@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live coding answer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#a5a6fb}a:hover{color:#c7c8fd}
+</style>
+</helmet>
+<div style="width: 1200px; height: 720px; box-sizing: border-box; background: #1e1e1e; font-family: Inter, system-ui, sans-serif; color: #e7e9ee; position: relative; overflow: hidden">
+  <div aria-hidden="true" style="position: absolute; inset: 0; padding: 100px 60px 40px; display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 20px">
+    <div style="border-radius: 12px; background: #262626; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 15px; font-weight: 600; color: #b5b5b5">1. Merge intervals</span>
+      <span style="height: 10px; width: 90%; border-radius: 5px; background: #333"></span>
+      <span style="height: 10px; width: 80%; border-radius: 5px; background: #333"></span>
+      <span style="height: 10px; width: 85%; border-radius: 5px; background: #333"></span>
+    </div>
+    <div style="border-radius: 12px; background: #1b1b1b; border: 1px solid #2c2c2c"></div>
+  </div>
+  <div aria-hidden="true" style="position: absolute; left: 60px; top: 100px; width: 420px; height: 150px; box-sizing: border-box; border: 2px dashed #7c7df7; border-radius: 12px"></div>
+
+  <div style="position: absolute; top: 16px; left: 200px; width: 800px; display: flex; flex-direction: column; gap: 8px">
+    <div style="height: 56px; box-sizing: border-box; padding: 0 8px 0 16px; border-radius: 16px; border: 1px solid #2f3542; background: rgba(14, 17, 24, 0.95); display: flex; align-items: center; gap: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.45)">
+      <span style="width: 9px; height: 9px; border-radius: 5px; background: #a5a6fb"></span>
+      <span style="font-size: 13px; font-weight: 600; white-space: nowrap">Live coding · Python</span>
+      <span style="width: 1px; height: 24px; background: #2a2f3b"></span>
+      <span style="flex: 1; min-width: 0; font-size: 14px; color: #c9cdd6">Screenshot of the problem · answering with the deeper model</span>
+      <button type="button" aria-label="Screenshot the same area again (F6)" style="height: 40px; padding: 0 10px; border-radius: 10px; border: 0; background: #1b1f2a; color: #c9cdd6; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer">Same area · F6</button>
+      <button type="button" aria-label="Hidden from screen share" aria-pressed="true" style="height: 40px; padding: 0 10px; border-radius: 10px; border: 0; background: #262a5a; color: #c7c8fd; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer">Hidden</button>
+      <button type="button" aria-label="Menu" style="width: 40px; height: 40px; border-radius: 10px; border: 0; background: #1b1f2a; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="#c9cdd6" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+    </div>
+
+    <div style="box-sizing: border-box; padding: 18px; border-radius: 14px; border: 1px solid #2f3542; background: rgba(18, 21, 28, 0.96); display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.8px; color: #8a91a0">APPROACH</span>
+        <span style="flex: 1"></span>
+        <span style="font-size: 12px; color: #8a91a0">Time O(n log n) · Space O(n)</span>
+      </div>
+      <p style="margin: 0; font-size: 16px; line-height: 1.5">Sort by start, then walk once: extend the last merged interval while the next one overlaps, otherwise start a new one.</p>
+      <pre style="margin: 0; padding: 14px; border-radius: 10px; background: #0b0d12; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 14px; line-height: 1.6; color: #d6d9e0; overflow: hidden">def merge(intervals):
+    intervals.sort(key=lambda x: x[0])
+    merged = []
+    for start, end in intervals:
+        if merged and start &lt;= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    return merged</pre>
+      <div style="display: flex; gap: 8px">
+        <span style="flex: 1; font-size: 12px; color: #8a91a0; align-self: center">Say: "I'll sort first so overlapping intervals sit next to each other."</span>
+        <button type="button" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #2f3542; background: transparent; color: #c9cdd6; font: inherit; font-size: 13px; cursor: pointer">Copy code</button>
+        <button type="button" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #2f3542; background: transparent; color: #c9cdd6; font: inherit; font-size: 13px; cursor: pointer">Edge cases</button>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

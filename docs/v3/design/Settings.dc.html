@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#a5a6fb}a:hover{color:#c7c8fd}
+</style>
+</helmet>
+<div style="width: 960px; height: 760px; box-sizing: border-box; background: #0b0d12; color: #e7e9ee; font-family: Inter, system-ui, sans-serif; padding: 28px 36px; display: flex; flex-direction: column; gap: 4px">
+  <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px">
+    <h1 style="margin: 0; font-size: 22px; font-weight: 700">Settings</h1>
+    <a href="Home.dc.html" aria-label="Close settings" style="width: 36px; height: 36px; border-radius: 10px; background: #161a23; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c9cdd6" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+  </div>
+
+  <div style="display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: center; padding: 16px 0; border-bottom: 1px solid #1d212b">
+    <div><div style="font-size: 15px; font-weight: 600">AI key</div><div style="font-size: 13px; color: #9aa1ae; line-height: 1.5">OpenAI. Encrypted on this computer, never shown again.</div></div>
+    <div style="display: flex; gap: 8px"><input aria-label="API key" type="password" value="sk-proj-xxxxxxxx" style="flex: 1; height: 40px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid #2f3542; background: #161a23; color: #e7e9ee; font: inherit"><button type="button" style="height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #2f3542; background: transparent; color: #c9cdd6; font: inherit; font-size: 13px; cursor: pointer">Replace</button></div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: center; padding: 16px 0; border-bottom: 1px solid #1d212b">
+    <div><div style="font-size: 15px; font-weight: 600">Answer model</div><div style="font-size: 13px; color: #9aa1ae; line-height: 1.5">Fast models only. Live coding uses a deeper model on its own.</div></div>
+    <button type="button" style="height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; border: 1px solid #2f3542; background: #161a23; color: #e7e9ee; font: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; cursor: pointer">GPT-6 Luna · Fast <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9aa1ae" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+  </div>
+
+  <div style="display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: center; padding: 16px 0; border-bottom: 1px solid #1d212b">
+    <div><div style="font-size: 15px; font-weight: 600">Response length</div><div style="font-size: 13px; color: #9aa1ae; line-height: 1.5">How much there is to read. Short is fastest to say.</div></div>
+    <div role="group" aria-label="Response length" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <button type="button" aria-pressed="true" style="height: 40px; border-radius: 10px; border: 0; background: #4f46e5; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Short</button>
+      <button type="button" aria-pressed="false" style="height: 40px; border-radius: 10px; border: 1px solid #2f3542; background: transparent; color: #c9cdd6; font: inherit; font-size: 14px; cursor: pointer">Default</button>
+      <button type="button" aria-pressed="false" style="height: 40px; border-radius: 10px; border: 1px solid #2f3542; background: transparent; color: #c9cdd6; font: inherit; font-size: 14px; cursor: pointer">Detailed</button>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: center; padding: 16px 0; border-bottom: 1px solid #1d212b">
+    <div><div style="font-size: 15px; font-weight: 600">Answer structure</div><div style="font-size: 13px; color: #9aa1ae; line-height: 1.5">Bullets are easier to skim mid-answer and say in your own words.</div></div>
+    <div role="group" aria-label="Answer structure" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <button type="button" aria-pressed="false" style="height: 40px; border-radius: 10px; border: 1px solid #2f3542; background: transparent; color: #c9cdd6; font: inherit; font-size: 14px; cursor: pointer">Paragraphs</button>
+      <button type="button" aria-pressed="true" style="height: 40px; border-radius: 10px; border: 0; background: #4f46e5; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Bullet points</button>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: center; padding: 16px 0; border-bottom: 1px solid #1d212b">
+    <div><div style="font-size: 15px; font-weight: 600">Screenshot and coding replies</div><div style="font-size: 13px; color: #9aa1ae; line-height: 1.5">Quality thinks deeper. Faster caps the depth for a quicker answer.</div></div>
+    <div role="group" aria-label="Screenshot replies" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <button type="button" aria-pressed="true" style="height: 40px; border-radius: 10px; border: 0; background: #4f46e5; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Quality</button>
+      <button type="button" aria-pressed="false" style="height: 40px; border-radius: 10px; border: 1px solid #2f3542; background: transparent; color: #c9cdd6; font: inherit; font-size: 14px; cursor: pointer">Faster</button>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: center; padding: 16px 0; border-bottom: 1px solid #1d212b">
+    <div><div style="font-size: 15px; font-weight: 600">Speech recognition</div><div style="font-size: 13px; color: #9aa1ae; line-height: 1.5">On this device hears words as they're spoken, which is what makes instant answers possible.</div></div>
+    <div role="group" aria-label="Speech recognition" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <button type="button" aria-pressed="true" style="height: 40px; border-radius: 10px; border: 0; background: #4f46e5; color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">On this device</button>
+      <button type="button" aria-pressed="false" style="height: 40px; border-radius: 10px; border: 1px solid #2f3542; background: transparent; color: #c9cdd6; font: inherit; font-size: 14px; cursor: pointer">Cloud</button>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: center; padding: 16px 0; border-bottom: 1px solid #1d212b">
+    <div><div style="font-size: 15px; font-weight: 600">Language</div><div style="font-size: 13px; color: #9aa1ae; line-height: 1.5">What the call is in, and what answers come back in.</div></div>
+    <button type="button" style="height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; border: 1px solid #2f3542; background: #161a23; color: #e7e9ee; font: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; cursor: pointer">English <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9aa1ae" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+  </div>
+
+  <div style="display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: center; padding: 16px 0">
+    <div><div style="font-size: 15px; font-weight: 600">Shortcuts</div><div style="font-size: 13px; color: #9aa1ae; line-height: 1.5">Show or hide, click-through, screenshot, pause.</div></div>
+    <a href="#" style="font-size: 14px">Edit shortcuts</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
