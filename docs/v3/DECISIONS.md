@@ -40,6 +40,12 @@ Kept by the product manager. Append only: a decision that changes gets a new ent
     - The second, now named **Braincue - Engineer 1** (the user renamed both sessions the same day), runs **S1, the speech-model spike**: the Nemotron comparison from M3, done early. It doesn't depend on the stealth result, and the speed goal depends on how early words arrive.
     - M3 later builds capture and model download in the app on top of S1's choice. Assignments are in `HANDOFF.md`.
 
+14. **The live bar never takes focus by accident; typing takes it on purpose** (PM, 2026-11-30, from Engineer 2's early M0 finding).
+    - Finding: WebView2's pop-ups (select list, tooltip, context menu) inherit the bar's capture flag and stay hidden. But every click on a plain WebView2 bar activates it, despite WS_EX_NOACTIVATE, because WebView2's input window lives in another process. Handing focus back still blurs the call window.
+    - **The live bar uses only HTML controls:** custom dropdowns and no native `<select>`, and the right-click menu is turned off. The main window (Home, setup, settings) is a normal window and is not affected.
+    - **Ask (typing) is an explicit typing mode.** A click on Ask or its shortcut takes focus on purpose, and Enter or Esc gives it back to the window that had it. A global keyboard hook is **rejected**: it reads all typing system-wide and looks like a keylogger.
+    - **Clicks without focus:** first, a time-boxed try at hosting WebView2 in composition mode, where the app's own non-activating window receives the input. If that fails, use a low-level mouse hook that is installed only while the pointer is over the bar. The engineer reports the effect on proctoring and anti-cheat software as untested until it is measured.
+
 ## Design references
 
 - **The user's references** are screenshots of another product (LockedIn AI): its settings panel, session-type menu, live menu, interview setup and live screen.
