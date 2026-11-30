@@ -47,6 +47,8 @@ struct Cfg {
     log: Option<String>,
     /// Real controls in the bar (select, custom dropdown, tooltip, input, drag region).
     interactive: bool,
+    /// Marker colour: "magenta" (default) or "yellow" (controls in user sessions).
+    marker: String,
     /// "off" suppresses the web view's default right-click menu.
     ctx: String,
     /// Rapid programmatic moves per second (stress), 0 = off.
@@ -73,6 +75,7 @@ impl Cfg {
             label: "bar".into(),
             log: None,
             interactive: false,
+            marker: "magenta".into(),
             ctx: "on".into(),
             stress_hz: 0,
             fix: String::new(),
@@ -100,6 +103,7 @@ impl Cfg {
                 "--label" => c.label = val(&mut i),
                 "--log" => c.log = Some(val(&mut i)),
                 "--interactive" => c.interactive = true,
+                "--marker" => c.marker = val(&mut i),
                 "--ctx" => c.ctx = val(&mut i),
                 "--stress" => c.stress_hz = val(&mut i).parse().unwrap_or(0),
                 "--fix" => c.fix = val(&mut i),
@@ -110,6 +114,92 @@ impl Cfg {
         c
     }
 }
+
+// ---- Ask typing mode (PM decision: an explicit mode, no keyboard hook) ------
+// A click on Ask takes the focus ON PURPOSE; Enter/Esc gives it back to the
+// exact window that had it. Timed both ways.
+static TYPING_PREV: std::sync::Mutex<Option<isize>> = std::sync::Mutex::new(None);
+static APP_LOG: std::sync::OnceLock<mpsc::Sender<Value>> = std::sync::OnceLock::new();
+
+#[cfg(windows)]
+#[tauri::command]
+fn ask_focus(window: tauri::WebviewWindow) {
+    use windows::Win32::UI::WindowsAndMessaging::*;
+    let Ok(h) = window.hwnd() else { return };
+    let bar = stealth::hwnd(h.0 as isize);
+    let mut prev_slot = TYPING_PREV.lock().unwrap();
+    if prev_slot.is_some() {
+        return;
+    }
+    // Path 1 (the one that works): the hook let the Ask click through, after
+    // recording who had the focus. The click itself activates the bar.
+    let passed = stealth::hook::ASK_PREV.swap(0, std::sync::atomic::Ordering::Relaxed);
+    if passed != 0 {
+        let at = stealth::hook::ASK_AT.lock().ok().and_then(|mut t| t.take());
+        unsafe {
+            let mut waited = 0;
+            while GetForegroundWindow() != bar && waited < 200 {
+                std::thread::sleep(Duration::from_millis(1));
+                waited += 1;
+            }
+            *prev_slot = Some(passed);
+            if let Some(l) = APP_LOG.get() {
+                let _ = l.send(json!({ "ev": "typing-take", "path": "click let through", "foreground_now_bar": GetForegroundWindow() == bar,
+                    "ms_since_click": at.map(|t| t.elapsed().as_secs_f64() * 1000.0), "prev_hwnd": passed }));
+            }
+        }
+        return;
+    }
+    // Path 2 (measured to FAIL after a swallowed click): ask Windows for the foreground.
+    let t = Instant::now();
+    unsafe {
+        let prev = GetForegroundWindow();
+        let ex = GetWindowLongPtrW(bar, GWL_EXSTYLE);
+        SetWindowLongPtrW(bar, GWL_EXSTYLE, ex & !(WS_EX_NOACTIVATE.0 as isize));
+        let ok = SetForegroundWindow(bar).as_bool();
+        let _ = window.set_focus();
+        let mut waited = 0;
+        while GetForegroundWindow() != bar && waited < 200 {
+            std::thread::sleep(Duration::from_millis(1));
+            waited += 1;
+        }
+        *prev_slot = Some(prev.0 as isize);
+        if let Some(l) = APP_LOG.get() {
+            let _ = l.send(json!({ "ev": "typing-take", "set_foreground_ok": ok, "foreground_now_bar": GetForegroundWindow() == bar, "ms": t.elapsed().as_secs_f64() * 1000.0, "prev_hwnd": prev.0 as isize }));
+        }
+    }
+}
+
+#[cfg(windows)]
+#[tauri::command]
+fn ask_done(window: tauri::WebviewWindow, key: String, text: String) {
+    use windows::Win32::UI::WindowsAndMessaging::*;
+    let Ok(h) = window.hwnd() else { return };
+    let bar = stealth::hwnd(h.0 as isize);
+    let Some(prev) = TYPING_PREV.lock().unwrap().take() else { return };
+    let prev = stealth::hwnd(prev);
+    let t = Instant::now();
+    unsafe {
+        let ex = GetWindowLongPtrW(bar, GWL_EXSTYLE);
+        SetWindowLongPtrW(bar, GWL_EXSTYLE, ex | WS_EX_NOACTIVATE.0 as isize);
+        let ok = SetForegroundWindow(prev).as_bool();
+        let mut waited = 0;
+        while GetForegroundWindow() != prev && waited < 200 {
+            std::thread::sleep(Duration::from_millis(1));
+            waited += 1;
+        }
+        if let Some(l) = APP_LOG.get() {
+            let _ = l.send(json!({ "ev": "typing-give-back", "set_foreground_ok": ok, "foreground_is_prev": GetForegroundWindow() == prev, "ms": t.elapsed().as_secs_f64() * 1000.0, "key": key, "text": text }));
+        }
+    }
+}
+
+#[cfg(not(windows))]
+#[tauri::command]
+fn ask_focus() {}
+#[cfg(not(windows))]
+#[tauri::command]
+fn ask_done(_key: String, _text: String) {}
 
 fn epoch_ms() -> f64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs_f64() * 1000.0).unwrap_or(0.0)
@@ -140,13 +230,14 @@ fn start_logger(path: Option<String>) -> mpsc::Sender<Value> {
 fn query(c: &Cfg) -> String {
     let enc = |s: &str| s.replace('%', "%25").replace(' ', "%20").replace('&', "%26").replace('#', "%23");
     format!(
-        "index.html?variant={}&protect={}&stage={}&label={}&interactive={}&ctx={}",
+        "index.html?variant={}&protect={}&stage={}&label={}&interactive={}&ctx={}&marker={}",
         enc(&c.variant),
         c.protect as u8,
         c.stage as u8,
         enc(&c.label),
         c.interactive as u8,
-        enc(&c.ctx)
+        enc(&c.ctx),
+        enc(&c.marker)
     )
 }
 
@@ -158,7 +249,9 @@ fn main() {
 
     let c = cfg.clone();
     let lg = log.clone();
+    let _ = APP_LOG.set(log.clone());
     tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![ask_focus, ask_done])
         .setup(move |app| {
             // Title: the probe finds spike windows by this prefix. A tool
             // window's title is never shown anywhere (no taskbar, no Alt-Tab).
@@ -186,7 +279,17 @@ fn main() {
             {
                 let raw = win.hwnd()?.0 as isize;
                 setup_windows(raw, &c, t0, lg.clone());
-                if !c.stage && c.fix.split(',').any(|f| f == "hook") {
+                if !c.stage && c.fix.split(',').any(|f| f == "hookpoll") {
+                    // Option (b): the hook exists only while the pointer is near the bar.
+                    let w2 = win.clone();
+                    let args: Vec<String> = std::env::args().collect();
+                    let arg = |k: &str, d: i64| args.iter().position(|a| a == k).and_then(|i| args.get(i + 1)).and_then(|v| v.parse().ok()).unwrap_or(d);
+                    let (poll, margin) = (arg("--poll", 2) as u32, arg("--margin", 24) as i32);
+                    stealth::hook::install_polled(raw, Box::new(move |js: String| {
+                        let _ = w2.eval(&js);
+                    }), poll, margin, lg.clone());
+                    let _ = lg.send(json!({ "ev": "mouse-hook", "mode": "polled", "poll_ms": poll, "margin": margin }));
+                } else if !c.stage && c.fix.split(',').any(|f| f == "hook") {
                     // Clicks on the bar never reach a window; they are replayed
                     // into the page (see stealth::hook).
                     let w2 = win.clone();

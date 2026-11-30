@@ -357,6 +357,15 @@ pub mod hook {
 
     /// The bar's drag region in client pixels (ui/index.html `.drag`).
     pub const DRAG: (i32, i32, i32, i32) = (8, 8, 104, 48);
+    /// The Ask field (ui/index.html `#ask`). A press here is the one click that
+    /// is LET THROUGH: typing mode takes the focus on purpose, and Windows only
+    /// allows that for the window that received the click itself (a swallowed
+    /// click leaves SetForegroundWindow refused — measured in M0).
+    pub const ASK: (i32, i32, i32, i32) = (426, 14, 546, 42);
+    /// The foreground window just before an Ask click (typing mode hands the
+    /// focus back to it), and when that click happened.
+    pub static ASK_PREV: AtomicIsize = AtomicIsize::new(0);
+    pub static ASK_AT: Mutex<Option<std::time::Instant>> = Mutex::new(None);
 
     static BAR: AtomicIsize = AtomicIsize::new(0);
     static HOOK: AtomicIsize = AtomicIsize::new(0);
@@ -403,6 +412,16 @@ pub mod hook {
         let inside = m.pt.x >= r.left && m.pt.x < r.right && m.pt.y >= r.top && m.pt.y < r.bottom;
         let (cx, cy) = (m.pt.x - r.left, m.pt.y - r.top);
         match msg {
+            WM_LBUTTONDOWN if inside && cx >= ASK.0 && cx < ASK.2 && cy >= ASK.1 && cy < ASK.3 => {
+                // Typing mode: remember who had the focus, then let the click
+                // through so this window activates the normal way.
+                let fg = windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow();
+                ASK_PREV.store(fg.0 as isize, Ordering::Relaxed);
+                if let Ok(mut t) = ASK_AT.lock() {
+                    *t = Some(std::time::Instant::now());
+                }
+                next()
+            }
             WM_LBUTTONDOWN if inside => {
                 if cx >= DRAG.0 && cx < DRAG.2 && cy >= DRAG.1 && cy < DRAG.3 {
                     if let Ok(mut d) = DRAGGING.lock() {
@@ -432,6 +451,79 @@ pub mod hook {
             WM_RBUTTONDOWN | WM_RBUTTONUP if inside => LRESULT(1),
             _ => next(),
         }
+    }
+
+    /// Option (b) as the PM specified it: the hook exists ONLY while the
+    /// pointer is near the bar. A dedicated thread (with its own message
+    /// loop, which a low-level hook needs) polls the cursor every `poll_ms`
+    /// and installs the hook when the pointer comes within `margin` px of the
+    /// bar, removing it when it leaves. Reports installs, time hooked and its
+    /// own CPU time.
+    pub fn install_polled(raw: isize, dispatch: Dispatch, poll_ms: u32, margin: i32, log: std::sync::mpsc::Sender<serde_json::Value>) {
+        use serde_json::json;
+        use windows::Win32::Foundation::FILETIME;
+        use windows::Win32::Media::timeBeginPeriod;
+        use windows::Win32::System::Threading::{GetCurrentThread, GetThreadTimes};
+        use windows::Win32::UI::WindowsAndMessaging::{
+            DispatchMessageW, GetCursorPos, MsgWaitForMultipleObjects, PeekMessageW, TranslateMessage,
+            UnhookWindowsHookEx, MSG, PM_REMOVE, QS_ALLINPUT,
+        };
+        BAR.store(raw, Ordering::Relaxed);
+        let _ = DISPATCH.set(dispatch);
+        std::thread::Builder::new()
+            .name("mouse-hook-poll".into())
+            .spawn(move || unsafe {
+                timeBeginPeriod(1);
+                let module = GetModuleHandleW(None).ok();
+                let (mut installs, mut polls) = (0u64, 0u64);
+                let mut hooked_since: Option<std::time::Instant> = None;
+                let mut hooked_ms = 0f64;
+                let started = std::time::Instant::now();
+                let mut last_report = started;
+                loop {
+                    let _ = MsgWaitForMultipleObjects(None, false, poll_ms, QS_ALLINPUT);
+                    let mut msg = MSG::default();
+                    while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
+                        let _ = TranslateMessage(&msg);
+                        DispatchMessageW(&msg);
+                    }
+                    polls += 1;
+                    let mut pt = POINT::default();
+                    let _ = GetCursorPos(&mut pt);
+                    let busy = DRAGGING.lock().map(|d| d.is_some()).unwrap_or(false) || PRESSED_IN_BAR.lock().map(|p| *p).unwrap_or(false);
+                    let near = busy
+                        || bar_rect().is_some_and(|r| {
+                            pt.x >= r.left - margin && pt.x < r.right + margin && pt.y >= r.top - margin && pt.y < r.bottom + margin
+                        });
+                    let hooked = HOOK.load(Ordering::Relaxed) != 0;
+                    if near && !hooked {
+                        if let Ok(h) = SetWindowsHookExW(WH_MOUSE_LL, Some(proc), module.map(|m| m.into()), 0) {
+                            HOOK.store(h.0 as isize, Ordering::Relaxed);
+                            installs += 1;
+                            hooked_since = Some(std::time::Instant::now());
+                        }
+                    } else if !near && hooked {
+                        let _ = UnhookWindowsHookEx(HHOOK(HOOK.swap(0, Ordering::Relaxed) as *mut _));
+                        if let Some(t) = hooked_since.take() {
+                            hooked_ms += t.elapsed().as_secs_f64() * 1000.0;
+                        }
+                    }
+                    if last_report.elapsed().as_secs() >= 10 {
+                        let (mut c, mut e, mut k, mut u) = (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());
+                        let _ = GetThreadTimes(GetCurrentThread(), &mut c, &mut e, &mut k, &mut u);
+                        let ft = |f: FILETIME| ((f.dwHighDateTime as u64) << 32 | f.dwLowDateTime as u64) as f64 / 10_000.0;
+                        let wall = started.elapsed().as_secs_f64() * 1000.0;
+                        let cpu = ft(k) + ft(u);
+                        let _ = log.send(json!({
+                            "ev": "hook-poll", "poll_ms": poll_ms, "margin": margin, "polls": polls, "installs": installs,
+                            "hooked_ms": hooked_ms + hooked_since.map(|t| t.elapsed().as_secs_f64() * 1000.0).unwrap_or(0.0),
+                            "thread_cpu_ms": cpu, "wall_ms": wall, "cpu_percent_of_one_core": cpu / wall * 100.0,
+                        }));
+                        last_report = std::time::Instant::now();
+                    }
+                }
+            })
+            .expect("hook poll thread");
     }
 
     /// Must run on a thread with a message loop (the UI thread).

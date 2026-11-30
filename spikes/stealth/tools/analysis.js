@@ -13,6 +13,8 @@
 
 export const isMagenta = (r, g, b) => r > 150 && b > 150 && g < 110 && Math.abs(r - b) < 100;
 export const isCyan = (r, g, b) => g > 150 && b > 150 && r < 110 && Math.abs(g - b) < 100;
+/** Yellow: the CONTROL windows' marker in user-run sessions (layout unknown). */
+export const isYellow = (r, g, b) => r > 150 && g > 150 && b < 110 && Math.abs(r - g) < 100;
 
 /**
  * @param data   RGBA pixels (ImageData.data)
@@ -24,6 +26,7 @@ export function analyzeFrame(data, w, h, map) {
   const counts = {};
   let magenta = 0;
   let cyan = 0;
+  let yellow = 0;
   const boxes = [];
   if (map) {
     const sx = w / map.origin.w;
@@ -58,15 +61,17 @@ export function analyzeFrame(data, w, h, map) {
         if (!hit) stray++;
       } else if (isCyan(r, g, b)) {
         cyan++;
+      } else if (isYellow(r, g, b)) {
+        yellow++;
       }
     }
   }
-  return { magenta, cyan, stray, counts };
+  return { magenta, cyan, yellow, stray, counts };
 }
 
 /** Running per-run summary: a rectangle "shows" in a frame at >= MIN pixels. */
 export function newSummary(rectNames, minPixels) {
-  const s = { frames: 0, cyanFrames: 0, anyMagentaFrames: 0, strayFrames: 0, minPixels, rects: {} };
+  const s = { frames: 0, cyanFrames: 0, yellowFrames: 0, anyMagentaFrames: 0, firstMagentaFrame: null, maxMagenta: 0, strayFrames: 0, minPixels, rects: {} };
   for (const n of rectNames) s.rects[n] = { framesShown: 0, maxPixels: 0, firstShownFrame: null };
   return s;
 }
@@ -74,7 +79,12 @@ export function newSummary(rectNames, minPixels) {
 export function addFrame(s, f, index) {
   s.frames++;
   if (f.cyan >= s.minPixels) s.cyanFrames++;
-  if (f.magenta >= s.minPixels) s.anyMagentaFrames++;
+  if (f.yellow >= s.minPixels) s.yellowFrames++;
+  s.maxMagenta = Math.max(s.maxMagenta, f.magenta);
+  if (f.magenta >= s.minPixels) {
+    s.anyMagentaFrames++;
+    if (s.firstMagentaFrame === null) s.firstMagentaFrame = index;
+  }
   if (f.stray >= s.minPixels) s.strayFrames++;
   for (const [n, c] of Object.entries(f.counts)) {
     const r = s.rects[n];

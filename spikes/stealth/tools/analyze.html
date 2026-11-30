@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>M0 analyse</title>
+</head>
+<body>
+<video id="v" muted playsinline></video>
+<script type="module">
+  // Checks EVERY presented frame of a recording (OBS writes a 2-up canvas:
+  // two capture methods side by side). Played at 1x so the decoder never has
+  // to skip; the result reports frames presented vs frames checked, so a gap
+  // is visible rather than silently ignored.
+  import { analyzeFrame, newSummary, addFrame } from './analysis.js';
+  const q = new URLSearchParams(location.search);
+  const name = q.get('name');
+  const mode = q.get('mode'); // display | window
+  const half = JSON.parse(q.get('half'));
+  const rects = JSON.parse(q.get('rects'));
+  const origin = JSON.parse(q.get('origin'));
+  const post = (path, body) => fetch(path, { method: 'POST', body }).catch(() => {});
+  const log = (o) => post('/log/' + name, JSON.stringify(o) + '\n');
+  // display / window: OBS's 2-up canvas. user: one recording of unknown layout.
+  const labels = mode === 'display' ? ['DXGI', 'WGC'] : mode === 'window' ? ['BitBlt', 'WGC'] : ['frame'];
+  const halves = Object.fromEntries(labels.map((l) => [l, newSummary(mode !== 'user' ? Object.keys(rects) : [], 12)]));
+  const v = document.getElementById('v');
+  v.src = q.get('file');
+  let canvas, ctx, checked = 0, lastPresented = 0, missed = 0;
+  const perFrame = [];
+  const FPS = Number(q.get('fps') || 30); // OBS records constant frame rate
+  const seen = new Set(); // frame indices checked (from each frame's media time)
+  let w, h;
+  function check(index, mediaMs) {
+    ctx.drawImage(v, 0, 0, w, h);
+    const hw = Math.round(w / labels.length);
+    const row = [index, mediaMs];
+    labels.forEach((label, i) => {
+      const img = ctx.getImageData(i * hw, 0, hw, h);
+      const f = analyzeFrame(img.data, hw, h, mode !== 'user' ? { rects, origin } : null);
+      addFrame(halves[label], f, index);
+      row.push(f.magenta, f.cyan, f.yellow, f.stray);
+    });
+    perFrame.push(row);
+    if (perFrame.length >= 300) post('/log/' + name + '-frames', perFrame.splice(0).map((r) => JSON.stringify(r)).join('\n') + '\n');
+    checked++;
+  }
+  v.addEventListener('error', () => log({ ev: 'error', where: 'video', code: v.error && v.error.code, message: v.error && v.error.message }));
+  v.addEventListener('loadedmetadata', () => {
+    w = Math.round(v.videoWidth / 2);
+    h = Math.round(v.videoHeight / 2);
+    canvas = new OffscreenCanvas(w, h);
+    ctx = canvas.getContext('2d', { willReadFrequently: true });
+    log({ ev: 'meta', duration: v.duration, width: v.videoWidth, height: v.videoHeight });
+    // Pass 1: play, checking each frame the player hands us.
+    const onFrame = (now, meta) => {
+      if (lastPresented && meta.presentedFrames > lastPresented + 1) missed += meta.presentedFrames - lastPresented - 1;
+      lastPresented = meta.presentedFrames;
+      const index = Math.round(meta.mediaTime * FPS);
+      if (!seen.has(index)) {
+        seen.add(index);
+        check(index, Math.round(meta.mediaTime * 1000));
+      }
+      if (!v.ended) v.requestVideoFrameCallback(onFrame);
+    };
+    v.requestVideoFrameCallback(onFrame);
+    v.play().catch((e) => log({ ev: 'error', where: 'play', message: String(e) }));
+  });
+  v.addEventListener('ended', async () => {
+    const pq = v.getVideoPlaybackQuality();
+    const total = Math.max(pq.totalVideoFrames, Math.round(v.duration * FPS));
+    // Pass 2: seek to every frame pass 1 did not see, and check it too.
+    let sought = 0;
+    for (let i = 0; i < total; i++) {
+      if (seen.has(i)) continue;
+      v.currentTime = Math.min((i + 0.5) / FPS, v.duration - 0.001);
+      await new Promise((r) => v.addEventListener('seeked', r, { once: true }));
+      seen.add(i);
+      check(i, Math.round(v.currentTime * 1000));
+      sought++;
+    }
+    if (perFrame.length) post('/log/' + name + '-frames', perFrame.map((r) => JSON.stringify(r)).join('\n') + '\n');
+    let notChecked = 0;
+    for (let i = 0; i < total; i++) if (!seen.has(i)) notChecked++;
+    log({
+      ev: 'done', halves,
+      playback: { duration: v.duration, fps: FPS, framesInFile: total, checked, checkedWhilePlaying: checked - sought, checkedBySeeking: sought, notChecked, decoderTotalFrames: pq.totalVideoFrames, decoderDroppedFrames: pq.droppedVideoFrames },
+    });
+  });
+</script>
+</body>
+</html>

@@ -69,6 +69,9 @@
 <script>
   const q = new URLSearchParams(location.search);
   const variant = q.get('variant') || 'transparent';
+  // Controls in user-run sessions carry YELLOW, so a recording whose layout we
+  // don't know can still tell a protected bar (magenta) from a control.
+  if (q.get('marker') === 'yellow') document.documentElement.style.setProperty('--marker', '#ffff00');
   const label = q.get('label') || 'bar';
   const root = document.getElementById('root');
   if (q.get('stage') === '1') {
@@ -95,15 +98,66 @@
     // With the mouse hook (--fix hook) a press over the bar never reaches the
     // web view; the app replays it here instead (client pixels).
     let hookClicks = 0;
-    window.__bcPointer = (x, y, phase) => {
+    const tauri = window.__TAURI_INTERNALS__;
+    window.__bcPointer = async (x, y, phase) => {
       if (phase !== 'up') return;
       const el = document.elementFromPoint(x, y);
       hookClicks++;
       if (!el) return;
-      if (el.tagName === 'INPUT') el.focus();
-      else el.click();
+      if (el.tagName === 'INPUT') {
+        // Ask typing mode: take the focus on purpose, then type.
+        if (tauri) await tauri.invoke('ask_focus');
+        el.focus();
+      } else el.click();
     };
+    if (tauri) {
+      const askEl = document.getElementById('ask');
+      // The hook lets a click on Ask through; the field takes focus natively.
+      askEl.addEventListener('focus', () => tauri.invoke('ask_focus'));
+      askEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === 'Escape') {
+          tauri.invoke('ask_done', { key: e.key, text: askEl.value });
+          askEl.blur();
+        }
+      });
+    }
     if (q.get('ctx') === 'off') document.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Composition host (compose/): typing mode and the IPC round trip.
+    const host = window.chrome && window.chrome.webview;
+    if (q.get('host') === 'compose' && host) {
+      const ask = document.getElementById('ask');
+      // A click on Ask takes the focus ON PURPOSE; the host grants it.
+      ask.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        host.postMessage({ type: 'ask-focus' });
+      });
+      ask.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === 'Escape') {
+          host.postMessage({ type: 'ask-done', key: e.key, text: ask.value });
+          ask.blur();
+        }
+      });
+      const waiting = new Map();
+      host.addEventListener('message', (e) => {
+        const m = e.data;
+        if (m.type === 'focus-granted') ask.focus();
+        if (m.type === 'pong' && waiting.has(m.id)) waiting.get(m.id)(performance.now() - m.t);
+      });
+      // Page -> host -> page round trip, 300 times, one after another.
+      window.addEventListener('load', async () => {
+        await new Promise((r) => setTimeout(r, 800));
+        const rtts = [];
+        for (let i = 0; i < 300; i++) {
+          rtts.push(await new Promise((res) => {
+            waiting.set(i, res);
+            host.postMessage({ type: 'ping', id: i, t: performance.now() });
+          }));
+        }
+        rtts.sort((a, b) => a - b);
+        const pick = (p) => rtts[Math.round((rtts.length - 1) * p)];
+        host.postMessage({ type: 'rtt', n: rtts.length, p50_ms: pick(0.5), p95_ms: pick(0.95), max_ms: rtts[rtts.length - 1], min_ms: rtts[0] });
+      });
+    }
     const st = document.getElementById('state');
     setInterval(() => {
       st.textContent = 'focus: ' + (document.hasFocus() ? 'bar' : 'elsewhere') + ', active element: ' + (document.activeElement && document.activeElement.id || 'none') +

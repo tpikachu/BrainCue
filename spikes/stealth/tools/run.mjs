@@ -10,7 +10,7 @@ import {
   CHROME, EDGE, DISPLAY2, STAGE, diskGuard, launchBrowser, launchLayout, launchProbe, launchSpike, rects, runDir,
   sleep, startServer, stopAll, writeJson,
 } from './common.mjs';
-import { runObs } from './obs.mjs';
+import { analyzeFile, runObs, summarizeHalf } from './obs.mjs';
 
 const args = process.argv.slice(2);
 const cmd = args[0];
@@ -115,11 +115,39 @@ async function idle() {
   console.log(JSON.stringify({ dir, apps: appLogs(dir), probe: probe && { fgChanges: probe.foreground_changes, fgSpike: probe.foreground_became_spike_window, windows: probe.windows.map((w) => ({ t: w.title, vis: Math.round(w.visible_ms), exposed: Math.round(w.exposed_ms), longest: w.longest_exposed_ms, ex: w.ex_style, tb: w.taskbar_alt_tab_eligible_by_rule })) } }, null, 2));
 }
 
+/** Check any recording (yours from Zoom/Teams/Meet/DeskIn/OBS) frame by frame:
+ *  in 'user' mode there is no known layout, so ANY magenta is a leak, and
+ *  yellow (controls) / cyan (the stand-in) prove the share captured screen 2. */
+async function analyzeCmd() {
+  const file = opt('file');
+  const m = opt('mode', 'user');
+  const fps = Number(opt('fps', 30));
+  const dir = runDir(`analyze-${m}`);
+  const res = await analyzeFile(dir, file, m, { w: 2, h: 1 }, fps);
+  writeJson(join(dir, 'result.json'), { file, mode: m, res });
+  console.log(JSON.stringify({ dir, file, playback: res.playback, halves: res.halves && Object.fromEntries(Object.entries(res.halves).map(([k, v]) => [k, summarizeHalf(v)])), error: res.error }, null, 2));
+}
+
+/** Export frames of a recording as PNG (evidence pictures). */
+async function framesCmd() {
+  const file = opt('file');
+  const dir = runDir('frames');
+  const srv = await startServer(dir);
+  const url = `http://127.0.0.1:${srv.port}/frame.html?` + new URLSearchParams({ name: 'frame', file: '/media/' + encodeURIComponent(file), times: opt('times', '1') });
+  launchBrowser(CHROME, { url, profileDir: join(dir, 'browser-profiles', 'frames'), headless: true });
+  await waitFor(() => srv.events.some((e) => e.name === 'frame' && (e.ev === 'done' || e.ev === 'error')), 120_000);
+  stopAll();
+  srv.close();
+  console.log(JSON.stringify(srv.events.find((e) => e.name === 'frame')), 'dir', dir);
+}
+
 try {
   if (cmd === 'browsers') await browsers();
   else if (cmd === 'obs') await runObs({ mode, seconds, appLogs, summarize });
   else if (cmd === 'bench') await bench();
   else if (cmd === 'idle') await idle();
+  else if (cmd === 'analyze') await analyzeCmd();
+  else if (cmd === 'frames') await framesCmd();
   else console.log('usage: run.mjs browsers|obs|bench|idle …');
 } finally {
   stopAll();

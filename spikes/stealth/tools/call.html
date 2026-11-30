@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BC-SPIKE call window</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #2a2d33; color: #9aa0a8; font: 15px/1.4 "Segoe UI", sans-serif; overflow: hidden; }
+  body { padding: 48px 48px 48px 1080px; box-sizing: border-box;
+    background-image: linear-gradient(#33363d 1px, transparent 1px), linear-gradient(90deg, #33363d 1px, transparent 1px);
+    background-size: 64px 64px; }
+  h1 { margin: 0 0 12px; font-size: 26px; color: #b8bcc4; }
+  #typed { margin-top: 16px; min-height: 22px; color: #c8ccd4; }
+  .stage-marker { position: fixed; left: 40px; bottom: 40px; width: 160px; height: 120px; background: #00ffff; }
+</style>
+</head>
+<body>
+<h1>Call page stand-in (Chrome / Edge)</h1>
+<p>Stands in for a Meet tab or an online assessment. Every blur, focus and visibility change is logged: a bar that never takes focus produces none.</p>
+<div id="typed"></div>
+<div class="stage-marker"></div>
+<script>
+  const name = new URLSearchParams(location.search).get('name') || 'call';
+  const t0 = performance.now();
+  const log = (o) => fetch('/log/' + name, { method: 'POST', body: JSON.stringify({ t_ms: performance.now() - t0, epoch_ms: Date.now(), ...o }) + '\n' }).catch(() => {});
+  log({ ev: 'load', hasFocus: document.hasFocus(), visibility: document.visibilityState });
+  window.addEventListener('blur', () => log({ ev: 'blur' }));
+  window.addEventListener('focus', () => log({ ev: 'focus' }));
+  document.addEventListener('visibilitychange', () => log({ ev: 'visibilitychange', state: document.visibilityState }));
+  // Keys typed while this page has focus (typing-mode check: Ask text must NOT land here).
+  const typed = document.getElementById('typed');
+  window.addEventListener('keydown', (e) => {
+    typed.textContent += e.key.length === 1 ? e.key : `[${e.key}]`;
+    log({ ev: 'key', key: e.key });
+  });
+</script>
+</body>
+</html>

@@ -315,8 +315,18 @@ impl Driver {
                 "click" => {
                     let (x, y) = self.point(s["target"].as_str().unwrap(), gi("dx", 0), gi("dy", 0));
                     let right = s["button"].as_str() == Some("right");
+                    // Fast pass: start from a point outside (from_target), jump in,
+                    // and press `lead_ms` after arriving (default 60 ms).
+                    if let Some(ft) = s["from_target"].as_str() {
+                        let (fx, fy) = self.point(ft, gi("from_dx", 0), gi("from_dy", 0));
+                        self.mouse(fx, fy, MOUSE_EVENT_FLAGS(0));
+                        std::thread::sleep(Duration::from_millis(150));
+                    }
                     self.mouse(x, y, MOUSE_EVENT_FLAGS(0));
-                    std::thread::sleep(Duration::from_millis(60));
+                    let lead = gi("lead_ms", 60) as u64;
+                    if lead > 0 {
+                        std::thread::sleep(Duration::from_millis(lead));
+                    }
                     self.mouse(x, y, if right { MOUSEEVENTF_RIGHTDOWN } else { MOUSEEVENTF_LEFTDOWN });
                     std::thread::sleep(Duration::from_millis(40));
                     self.mouse(x, y, if right { MOUSEEVENTF_RIGHTUP } else { MOUSEEVENTF_LEFTUP });
@@ -393,7 +403,15 @@ fn main() {
     unsafe {
         let _ = GetCursorPos(&mut cursor);
     }
-    let original_fg = unsafe { GetForegroundWindow() };
+    // The window to hand back at the end: the user's, recorded by the caller
+    // BEFORE it launched anything (--restore), else whatever is foreground now.
+    let original_fg = args
+        .iter()
+        .position(|a| a == "--restore")
+        .and_then(|i| args.get(i + 1))
+        .and_then(|v| v.parse::<isize>().ok())
+        .map(h)
+        .unwrap_or_else(|| unsafe { GetForegroundWindow() });
     let mut d = Driver {
         out: BufWriter::new(File::create(&out).expect("out")),
         named: HashMap::new(),
