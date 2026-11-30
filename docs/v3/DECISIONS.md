@@ -35,6 +35,11 @@ Kept by the product manager. Append only: a decision that changes gets a new ent
 11. **The milestones** in PLAN §6 are accepted by the user.
 12. **No new repository.** v3 is developed on the new branch `v3/main` in this repository, so "we need to show the history". The PM keeps the necessary docs and artifacts in `docs/v3/`.
 
+13. **A second engineer session, so two spikes run in parallel** (PM, 2026-11-30, after the user added the session "Braincue - Full stack engineer" and asked the PM to put it to work).
+    - M0 (stealth) stays with the first engineer session.
+    - The second runs **S1, the speech-model spike**: the Nemotron comparison from M3, done early. It doesn't depend on the stealth result, and the speed goal depends on how early words arrive.
+    - M3 later builds capture and model download in the app on top of S1's choice. Assignments are in `HANDOFF.md`.
+
 ## Design references
 
 - **The user's references** are screenshots of another product (LockedIn AI): its settings panel, session-type menu, live menu, interview setup and live screen.
