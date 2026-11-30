@@ -8,14 +8,29 @@
 //            Windows Graphics Capture (right).
 // The recording is then checked frame by frame (analyze.html, headless Chrome).
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   CHROME, DISPLAY2, OBS_DIR, STAGE, diskGuard, launchBrowser, launchLayout, launchProbe, rects, runDir, sleep,
   startServer, stopAll, track, writeJson,
 } from './common.mjs';
 
-class Obs {
+/** Start every OBS run from a fresh scene collection (portable copy only):
+ *  scenes from earlier runs piled up, and with them OBS stopped answering. */
+export function freshObsCollection() {
+  const dir = join(OBS_DIR, 'config', 'obs-studio', 'basic', 'scenes');
+  if (!existsSync(dir)) return 0;
+  let n = 0;
+  for (const f of readdirSync(dir)) {
+    if (/\.json(\.bak)?$/.test(f)) {
+      rmSync(join(dir, f), { force: true });
+      n++;
+    }
+  }
+  return n;
+}
+
+export class Obs {
   constructor(url) {
     this.url = url;
     this.pending = new Map();
@@ -53,10 +68,15 @@ class Obs {
       };
     });
   }
-  req(requestType, requestData = {}) {
+  req(requestType, requestData = {}, timeoutMs = 15000) {
     const requestId = String(++this.n);
     return new Promise((resolve, reject) => {
-      this.pending.set(requestId, { resolve, reject });
+      // Never wait forever: OBS can drop a request while it is still loading.
+      const t = setTimeout(() => {
+        this.pending.delete(requestId);
+        reject(new Error(`${requestType}: timeout after ${timeoutMs} ms`));
+      }, timeoutMs);
+      this.pending.set(requestId, { resolve: (v) => (clearTimeout(t), resolve(v)), reject: (e) => (clearTimeout(t), reject(e)) });
       this.ws.send(JSON.stringify({ op: 6, d: { requestType, requestId, requestData } }));
     });
   }
@@ -84,8 +104,9 @@ async function removeAudio(obs) {
   return removed;
 }
 
-async function setupScene(obs, mode, dir) {
+export async function setupScene(obs, mode, dir) {
   const audioRemoved = await removeAudio(obs);
+
   const scene = `M0-${mode}-${Date.now()}`;
   await obs.req('CreateScene', { sceneName: scene });
   await obs.req('SetCurrentProgramScene', { sceneName: scene });
@@ -132,6 +153,7 @@ export async function runObs({ mode, seconds, appLogs }) {
   console.log('run dir', dir, 'free GB', disk);
   launchLayout(dir);
   await sleep(4000);
+  freshObsCollection();
   const exe = join(OBS_DIR, 'bin', '64bit', 'obs64.exe');
   const obsProc = track(
     spawn(exe, ['--portable', '--multi', '--minimize-to-tray', '--disable-updater', '--disable-missing-files-check', '--disable-shutdown-check'], {
@@ -148,7 +170,7 @@ export async function runObs({ mode, seconds, appLogs }) {
       await obs.req('GetInputList');
       break;
     } catch (e) {
-      if (!/207/.test(String(e)) || i === 59) throw e;
+      if (!/207|timeout/.test(String(e)) || i === 59) throw e;
       await sleep(1000);
     }
   }
@@ -157,9 +179,13 @@ export async function runObs({ mode, seconds, appLogs }) {
   launchProbe(dir, seconds + 20);
   await obs.req('StartRecord');
   const started = Date.now();
-  await sleep(2000);
-  const status = await obs.req('GetRecordStatus');
-  if (!status.outputActive) throw new Error('OBS did not start recording (see the portable OBS log): ' + JSON.stringify(status));
+  // The encoder can take a few seconds to start (measured ~3.6 s with x264).
+  let recording = false;
+  for (let i = 0; i < 30 && !recording; i++) {
+    await sleep(500);
+    recording = (await obs.req('GetRecordStatus')).outputActive;
+  }
+  if (!recording) throw new Error('OBS did not start recording (see the portable OBS log)');
   await sleep(seconds * 1000);
   const { outputPath } = await obs.req('StopRecord');
   const recordedMs = Date.now() - started;
@@ -205,13 +231,13 @@ export function summarizeHalf(s) {
 /** Frame-by-frame check of a recorded file in headless Chrome (its own
  *  throwaway profile). Every decoded frame is checked; the page reports how
  *  many frames the file has versus how many it saw. */
-export async function analyzeFile(dir, file, mode, canvas, fps = 30) {
+export async function analyzeFile(dir, file, mode, canvas, fps = 30, layout = null) {
   const srv = await startServer(dir);
   const name = `analyze-${mode}`;
   const half = { w: mode === 'user' ? canvas.w : canvas.w / 2, h: canvas.h };
   const url =
     `http://127.0.0.1:${srv.port}/analyze.html?` +
-    new URLSearchParams({ name, fps: String(fps), file: '/media/' + encodeURIComponent(file), mode, half: JSON.stringify(half), rects: JSON.stringify(rects()), origin: JSON.stringify(mode === 'window' ? STAGE : DISPLAY2) });
+    new URLSearchParams({ name, fps: String(fps), file: '/media/' + encodeURIComponent(file), mode, half: JSON.stringify(half), rects: JSON.stringify(layout?.rects ?? rects()), zones: JSON.stringify(layout?.zones ?? {}), origin: JSON.stringify(mode === 'window' ? STAGE : DISPLAY2) });
   launchBrowser(CHROME, { url, profileDir: join(dir, 'browser-profiles', 'analyze'), headless: true });
   const end = Date.now() + 30 * 60_000;
   let done;

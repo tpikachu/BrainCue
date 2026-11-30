@@ -205,7 +205,9 @@ fn main() {
             let e = json!({
                 "ev": "foreground", "t_ms": t0.elapsed().as_secs_f64() * 1000.0, "hwnd": fg,
                 "title": title(h), "class": class(h), "pid": pid(h), "root_owner": root_owner,
-                "is_spike": windows.iter().any(|(r, _)| *r == fg),
+                // A live BAR (the call stand-in is a spike window too, but it
+                // is meant to have the focus).
+                "is_spike": windows.iter().any(|(r, t)| *r == fg && t != "BC-SPIKE call window"),
             });
             log(e.clone());
             fg_changes.push(e);

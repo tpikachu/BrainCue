@@ -55,6 +55,8 @@ struct Cfg {
     stress_hz: u32,
     /// Focus fixes under test: "ma", "child", "restore", comma-separated.
     fix: String,
+    /// WebView2 data folder for this window (its own browser process).
+    data_dir: Option<String>,
 }
 
 impl Cfg {
@@ -79,6 +81,7 @@ impl Cfg {
             ctx: "on".into(),
             stress_hz: 0,
             fix: String::new(),
+            data_dir: None,
         };
         let a: Vec<String> = std::env::args().skip(1).collect();
         let mut i = 0;
@@ -107,6 +110,7 @@ impl Cfg {
                 "--ctx" => c.ctx = val(&mut i),
                 "--stress" => c.stress_hz = val(&mut i).parse().unwrap_or(0),
                 "--fix" => c.fix = val(&mut i),
+                "--data-dir" => c.data_dir = Some(val(&mut i)),
                 _ => {}
             }
             i += 1;
@@ -118,7 +122,7 @@ impl Cfg {
 // ---- Ask typing mode (PM decision: an explicit mode, no keyboard hook) ------
 // A click on Ask takes the focus ON PURPOSE; Enter/Esc gives it back to the
 // exact window that had it. Timed both ways.
-static TYPING_PREV: std::sync::Mutex<Option<isize>> = std::sync::Mutex::new(None);
+// Typing-mode state lives in stealth::focus::TYPING (the bar's window procedure ends it on deactivation).
 static APP_LOG: std::sync::OnceLock<mpsc::Sender<Value>> = std::sync::OnceLock::new();
 
 #[cfg(windows)]
@@ -127,7 +131,7 @@ fn ask_focus(window: tauri::WebviewWindow) {
     use windows::Win32::UI::WindowsAndMessaging::*;
     let Ok(h) = window.hwnd() else { return };
     let bar = stealth::hwnd(h.0 as isize);
-    let mut prev_slot = TYPING_PREV.lock().unwrap();
+    let mut prev_slot = stealth::focus::TYPING.lock().unwrap();
     if prev_slot.is_some() {
         return;
     }
@@ -176,7 +180,7 @@ fn ask_done(window: tauri::WebviewWindow, key: String, text: String) {
     use windows::Win32::UI::WindowsAndMessaging::*;
     let Ok(h) = window.hwnd() else { return };
     let bar = stealth::hwnd(h.0 as isize);
-    let Some(prev) = TYPING_PREV.lock().unwrap().take() else { return };
+    let Some(prev) = stealth::focus::TYPING.lock().unwrap().take() else { return };
     let prev = stealth::hwnd(prev);
     let t = Instant::now();
     unsafe {
@@ -261,7 +265,14 @@ fn main() {
                 format!("BC-SPIKE {} {}", c.label, if c.protect { "protected" } else { "control" })
             };
             let transparent = c.variant == "transparent" && !c.stage;
-            let win = WebviewWindowBuilder::new(app, "bar", WebviewUrl::App(query(&c).into()))
+            let mut builder = WebviewWindowBuilder::new(app, "bar", WebviewUrl::App(query(&c).into()));
+            // Its own WebView2 data folder = its own browser process (PM
+            // follow-up 1, decision 15): a bar must never share one with the
+            // window that has the focus (the M0 test artefact).
+            if let Some(d) = &c.data_dir {
+                builder = builder.data_directory(std::path::PathBuf::from(d));
+            }
+            let win = builder
                 .title(&title)
                 .decorations(c.stage)
                 .transparent(transparent)
@@ -275,6 +286,28 @@ fn main() {
                 .position(c.x as f64, c.y as f64)
                 .build()?;
 
+            #[cfg(windows)]
+            {
+                let w3 = win.clone();
+                let _ = stealth::focus::ON_TYPING_END.set(Box::new(move || {
+                    let _ = w3.eval("document.activeElement && document.activeElement.blur()");
+                }));
+            }
+            // Record which WebView2 browser process this window got (harness guard).
+            {
+                let lg2 = lg.clone();
+                let dd = c.data_dir.clone();
+                let _ = win.with_webview(move |w| unsafe {
+                    #[cfg(windows)]
+                    {
+                        let mut pid = 0u32;
+                        if let Ok(core) = w.controller().CoreWebView2() {
+                            let _ = core.BrowserProcessId(&mut pid);
+                        }
+                        let _ = lg2.send(json!({ "ev": "webview2", "browser_pid": pid, "data_dir": dd, "host_pid": std::process::id() }));
+                    }
+                });
+            }
             #[cfg(windows)]
             {
                 let raw = win.hwnd()?.0 as isize;

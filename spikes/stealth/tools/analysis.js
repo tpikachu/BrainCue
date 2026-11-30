@@ -42,6 +42,17 @@ export function analyzeFrame(data, w, h, map) {
       });
     }
   }
+  // Zones: count BRIGHT pixels (luminance > 200) — a pop-up without the marker
+  // (tooltip text, a light context menu) in an area that is otherwise plain.
+  const zones = [];
+  if (map && map.zones) {
+    const sx = w / map.origin.w;
+    const sy = h / map.origin.h;
+    for (const [name, r] of Object.entries(map.zones)) {
+      counts[name] = 0;
+      zones.push({ name, x0: Math.floor((r.x - map.origin.x) * sx), x1: Math.ceil((r.x + r.w - map.origin.x) * sx), y0: Math.floor((r.y - map.origin.y) * sy), y1: Math.ceil((r.y + r.h - map.origin.y) * sy) });
+    }
+  }
   let stray = 0;
   for (let y = 0; y < h; y++) {
     let row = y * w * 4;
@@ -49,6 +60,9 @@ export function analyzeFrame(data, w, h, map) {
       const r = data[row];
       const g = data[row + 1];
       const b = data[row + 2];
+      if (zones.length && (r * 299 + g * 587 + b * 114) / 1000 > 200) {
+        for (const z of zones) if (x >= z.x0 && x < z.x1 && y >= z.y0 && y < z.y1) counts[z.name]++;
+      }
       if (isMagenta(r, g, b)) {
         magenta++;
         let hit = false;

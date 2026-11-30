@@ -24,6 +24,7 @@
   const mode = q.get('mode') || 'screen'; // screen | window
   const rects = q.get('rects') ? JSON.parse(q.get('rects')) : {};
   const origin = q.get('origin') ? JSON.parse(q.get('origin')) : null;
+  const zones = q.get('zones') ? JSON.parse(q.get('zones')) : {};
   const status = document.getElementById('status');
   document.getElementById('name').textContent = name;
   const post = (path, body) => fetch(path, { method: 'POST', body }).catch(() => {});
@@ -56,7 +57,7 @@
     // Frame-by-frame check on a clone of the same track.
     const proc = new MediaStreamTrackProcessor({ track: track.clone() });
     const reader = proc.readable.getReader();
-    const summary = newSummary(Object.keys(rects), 12);
+    const summary = newSummary([...Object.keys(rects), ...Object.keys(zones)], 12);
     let canvas, ctx, lastTs = null, gaps = 0, maxGapMs = 0, index = 0;
     const perFrame = [];
     const t0 = performance.now();
@@ -79,7 +80,7 @@
       }
       lastTs = ts;
       const img = ctx.getImageData(0, 0, w, h);
-      const f = analyzeFrame(img.data, w, h, mode === 'screen' && origin ? { rects, origin } : null);
+      const f = analyzeFrame(img.data, w, h, mode === 'screen' && origin ? { rects, zones, origin } : null);
       addFrame(summary, f, index);
       perFrame.push([index, Math.round(ts), f.magenta, f.cyan, f.stray, ...Object.values(f.counts)]);
       if (perFrame.length >= 300) post('/log/' + name + '-frames', perFrame.splice(0).map((r) => JSON.stringify(r)).join('\n') + '\n');

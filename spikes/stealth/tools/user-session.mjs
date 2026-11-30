@@ -17,6 +17,9 @@ const args = process.argv.slice(2);
 const opt = (k, d) => (args.includes(`--${k}`) ? args[args.indexOf(`--${k}`) + 1] : d);
 const minutes = Number(opt('minutes', 10));
 const label = opt('label', 'user');
+// --interactive: one more protected bar with real controls (dropdown, drag area,
+// Ask typing mode), for the focus steps against a real call app.
+const interactive = args.includes('--interactive');
 diskGuard();
 const dir = runDir(`user-${label}`);
 const s = STAGE;
@@ -24,6 +27,9 @@ launchSpike(['--stage', '--x', s.x, '--y', s.y, '--w', s.w, '--h', s.h].map(Stri
 for (const [v, row] of Object.entries(ROWS)) {
   launchSpike(['--variant', v, '--x', PROTECTED_X, '--y', row.y, '--w', BAR_W, '--h', row.h, '--churn', 2000, '--label', `P-${v}`].map(String), join(dir, `app-protected-${v}.jsonl`));
   launchSpike(['--variant', v, '--no-protect', '--marker', 'yellow', '--x', CONTROL_X, '--y', row.y, '--w', BAR_W, '--h', row.h, '--label', `C-${v}`].map(String), join(dir, `app-control-${v}.jsonl`));
+}
+if (interactive) {
+  launchSpike(['--variant', 'transparent', '--interactive', '--ctx', 'off', '--x', '2640', '--y', '820', '--w', '560', '--h', '220', '--label', 'I-transparent'].map(String), join(dir, 'app-interactive.jsonl'));
 }
 await sleep(4000);
 launchProbe(dir, minutes * 60);
@@ -43,5 +49,14 @@ writeJson(join(dir, 'result.json'), { label, minutes, probe });
 if (probe) {
   console.log('Probe: protected windows exposed (ms visible without the flag):');
   for (const w of probe.windows.filter((w) => w.title.includes('protected'))) console.log(`  ${w.title}: ${Math.round(w.exposed_ms)} ms exposed of ${Math.round(w.visible_ms)} ms visible`);
-  console.log(`  foreground ever on a bar: ${probe.foreground_became_spike_window}`);
+  const fg = readFileSync(join(dir, 'probe.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((e) => e.ev === 'foreground');
+  const bars = fg.filter((e) => e.is_spike && e.title !== 'BC-SPIKE call window');
+  console.log(`  foreground changes: ${fg.length}; onto a BAR: ${bars.length}`);
+  for (const e of fg) console.log(`    ${(e.t_ms / 1000).toFixed(1).padStart(7)} s  ${e.title || e.class}`);
+  if (interactive) {
+    const app = readFileSync(join(dir, 'app-interactive.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+    for (const e of app.filter((e) => /typing/.test(e.ev))) console.log(`  typing mode: ${e.ev} ${e.ms ? e.ms.toFixed(1) + ' ms' : ''} ${e.foreground_is_prev === undefined ? '' : 'focus back to the previous window: ' + e.foreground_is_prev}`);
+  }
+  const heals = ['transparent', 'alpha', 'opaque'].map((v) => [v, readFileSync(join(dir, `app-protected-${v}.jsonl`), 'utf8').split('\n').filter((l) => l.includes('"ev":"heal"')).length]);
+  console.log('  capture-flag heals (a remote-desktop viewer stripping it shows up here):', JSON.stringify(Object.fromEntries(heals)));
 }

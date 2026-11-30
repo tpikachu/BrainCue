@@ -223,6 +223,11 @@ pub mod focus {
         WS_EX_NOACTIVATE,
     };
 
+    /// Typing mode: Some(window that had the focus) while the user types in Ask.
+    pub static TYPING: Mutex<Option<isize>> = Mutex::new(None);
+    /// Runs when typing mode ends because the user went elsewhere (blurs the page).
+    pub static ON_TYPING_END: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
+
     pub const FIX_MA: u32 = 1;
     pub const FIX_CHILD: u32 = 2;
     pub const FIX_RESTORE: u32 = 4;
@@ -264,6 +269,22 @@ pub mod focus {
                 let state = (wp.0 & 0xffff) as u32; // 0 inactive, 1 active, 2 click-active
                 let other = lp.0;
                 log(json!({ "ev": "focus", "msg": "WM_ACTIVATE", "state": state, "other_hwnd": other, "t_ms": ms() }));
+                // Typing mode ends when the user goes elsewhere (clicks the call,
+                // Alt-Tabs): the bar becomes non-activating again, and the focus
+                // stays where the user put it.
+                if state == 0 {
+                    if let Some(prev) = TYPING.lock().ok().and_then(|mut t| t.take()) {
+                        let ex = GetWindowLongPtrW(w, GWL_EXSTYLE);
+                        SetWindowLongPtrW(w, GWL_EXSTYLE, ex | WS_EX_NOACTIVATE.0 as isize);
+                        // Blur the page too: a field left focused makes the next
+                        // click on the bar restore its focus — which activates
+                        // the bar (measured in M0).
+                        if let Some(f) = ON_TYPING_END.get() {
+                            f();
+                        }
+                        log(json!({ "ev": "typing-ended", "why": "bar deactivated", "prev_hwnd": prev, "now_active_hwnd": other, "t_ms": ms() }));
+                    }
+                }
                 if state != 0 && other != 0 && fixes & FIX_RESTORE != 0 {
                     let ok = SetForegroundWindow(HWND(other as *mut core::ffi::c_void)).as_bool();
                     log(json!({ "ev": "focus", "msg": "restored", "to_hwnd": other, "ok": ok, "t_ms": ms() }));

@@ -3,7 +3,7 @@
 // the disk guard. Recordings never go to C: (it is nearly full).
 import { spawn, execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdirSync, readFileSync, appendFileSync, writeFileSync, existsSync, createWriteStream } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, appendFileSync, writeFileSync, existsSync, createWriteStream } from 'node:fs';
 import { dirname, join, resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -84,8 +84,30 @@ process.on('SIGINT', () => {
   process.exit(130);
 });
 
+/** Every instance gets its OWN WebView2 data folder (= its own browser
+ *  process) unless the caller passes one: the M0 artefact came from a call
+ *  stand-in sharing a browser process with the bar. Each instance logs its
+ *  browser PID ("webview2" event) so a run can prove they differ. */
 export function launchSpike(args, logFile) {
-  return track(spawn(APP, [...args, '--log', logFile], { stdio: 'ignore', detached: false }), args.join(' '));
+  const a = [...args];
+  if (!a.includes('--data-dir')) a.push('--data-dir', logFile.replace(/\.jsonl$/, '') + '-wv2');
+  return track(spawn(APP, [...a, '--log', logFile], { stdio: 'ignore', detached: false }), a.join(' '));
+}
+
+/** Harness guard: the WebView2 browser PIDs of every instance in a run dir. */
+export function webviewPids(dir) {
+  const out = {};
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.jsonl'))) {
+    for (const l of readFileSync(join(dir, f), 'utf8').split('\n').filter(Boolean)) {
+      try {
+        const e = JSON.parse(l);
+        if (e.ev === 'webview2') out[f.replace(/\.jsonl$/, '')] = { browserPid: e.browser_pid, hostPid: e.host_pid, dataDir: e.data_dir };
+      } catch {
+        /* partial line */
+      }
+    }
+  }
+  return out;
 }
 
 /** The stand-in, three protected churning variants, three static controls. */
@@ -116,7 +138,7 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Loopback-only server: static files from tools/, plus POST endpoints that
  *  append JSON lines or stream an upload into the run directory. */
 export function startServer(dir) {
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mkv': 'video/x-matroska' };
+  const types = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.bmp': 'image/bmp', '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mkv': 'video/x-matroska' };
   const events = [];
   const srv = createServer((req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
