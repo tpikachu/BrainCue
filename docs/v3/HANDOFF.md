@@ -23,6 +23,12 @@ Both branches start from `v3/main`. Worktrees go next to the main folder (`C:\Us
   - never taking focus.
 - **Window variants** (added after the plan was approved): per-pixel transparent, whole-window opacity (the live menu's Transparency slider), and fully opaque. Report which stay hidden on every capture path. If only opaque holds, the design changes to an opaque bar.
 - **Lifecycle:** check that hiding survives show and hide, moving, resizing (the answer drop-down grows the window), and display sleep and wake.
+- **Interaction and drag** (the user, 2026-11-30): the bar must stay hidden while it is used, not only while it sits still.
+  - **Real controls in the bar:** a native `<select>` dropdown, a custom HTML dropdown menu, a tooltip (`title`), a right-click context menu, and a text input with its caret and IME. WebView2 can draw some of these (the native select list, the context menu, tooltips) as **separate pop-up windows** that the capture flag on the bar doesn't cover. Find each one's window, check it in every capture path, and say how it is hidden or replaced (for example, a custom HTML menu instead of a native one, or the default context menu turned off).
+  - **Clicks:** clicking a control or opening a dropdown must not take focus from the call window. Record the foreground window before and after.
+  - **Drag:** a real mouse drag by the bar's drag area, slow and fast, with a dropdown open during the drag.
+  - **Stress:** rapid moves, at least 60 per second for 60 s, mixed with resizes and show/hide, plus a fast drag by real mouse input. Check every frame for a single leaked frame, including during the move itself.
+  - Report each case per window variant and capture path. A leak of even one frame is a fail.
 - **Test:**
   - Zoom, Google Meet (in Chrome and in Edge) and Teams, each sharing the whole screen and a single window;
   - OBS, display capture and window capture;
