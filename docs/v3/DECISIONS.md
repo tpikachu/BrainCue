@@ -46,6 +46,13 @@ Kept by the product manager. Append only: a decision that changes gets a new ent
     - **Ask (typing) is an explicit typing mode.** A click on Ask or its shortcut takes focus on purpose, and Enter or Esc gives it back to the window that had it. A global keyboard hook is **rejected**: it reads all typing system-wide and looks like a keylogger.
     - **Clicks without focus:** first, a time-boxed try at hosting WebView2 in composition mode, where the app's own non-activating window receives the input. If that fails, use a low-level mouse hook that is installed only while the pointer is over the bar. The engineer reports the effect on proctoring and anti-cheat software as untested until it is measured.
 
+15. **The live bar is a plain Tauri window: no custom host and no hooks** (PM, 2026-11-30). This supersedes the click part of decision 14.
+    - **Correction from Engineer 2:** the finding that "every click activates the bar" was a test artefact. The stand-in for the call shared the bar's WebView2 browser process. With a real Chrome or Edge page as the call, a plain Tauri bar (windowed WebView2, `WS_EX_NOACTIVATE`) never took focus. Dropdowns, the native select, tooltips, right-click, and slow and fast drags all gave 0 blurs.
+    - **Composition hosting is rejected:** in that mode, WebView2's pop-ups (the select list, tooltips) are created without the capture flag and showed up in captures.
+    - **The mouse hook is dropped:** it isn't needed, and it broke typing mode.
+    - **Kept from 14:** the live bar uses HTML controls and turns off the context menu, and typing in Ask takes focus on purpose and gives it back (measured: about 3–11 ms to take focus, about 7–8 ms to give it back).
+    - **Open:** a bar click can activate the bar when BrainCue's own main window is in front, because both share one WebView2 process. M0 tests giving the bar its own WebView2 data folder, and reports the memory cost.
+
 ## Design references
 
 - **The user's references** are screenshots of another product (LockedIn AI): its settings panel, session-type menu, live menu, interview setup and live screen.
