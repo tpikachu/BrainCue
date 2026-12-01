@@ -4,7 +4,7 @@
 
 use bc_core::docs::fixtures::{docx_with, pdf_with_text};
 use bc_core::docs::DocError;
-use braincue_lib::parse::parse_with;
+use braincue_lib::parse::{parse_report, parse_with, MEMORY_CAP};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -80,5 +80,33 @@ fn the_time_limit_kills_a_slow_parse() {
         Err(DocError::TimedOut)
     );
     assert!(t.elapsed() < Duration::from_secs(5));
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn the_child_runs_under_a_memory_cap_and_returns_large_results_over_the_pipe() {
+    let d = dir("cap");
+    // About 1.6 MB of text: far more than a pipe buffer.
+    let big = d.join("long.txt");
+    std::fs::write(&big, "word ".repeat(330_000)).unwrap();
+    let before: Vec<_> = std::fs::read_dir(std::env::temp_dir())
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .map(|e| e.file_name())
+        .filter(|n| n.to_string_lossy().starts_with("braincue-parse-"))
+        .collect();
+    let r = parse_report(exe(), &big, Duration::from_secs(10)).unwrap();
+    #[cfg(windows)]
+    assert_eq!(r.memory_cap_mb as usize, MEMORY_CAP / (1024 * 1024));
+    let p = r.result.unwrap();
+    assert!(p.truncated && p.chars as usize == bc_core::docs::MAX_CHARS);
+    // Nothing is written to %TEMP% any more.
+    let after: Vec<_> = std::fs::read_dir(std::env::temp_dir())
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .map(|e| e.file_name())
+        .filter(|n| n.to_string_lossy().starts_with("braincue-parse-") && !before.contains(n))
+        .collect();
+    assert!(after.is_empty(), "temp files: {after:?}");
     let _ = std::fs::remove_dir_all(&d);
 }
