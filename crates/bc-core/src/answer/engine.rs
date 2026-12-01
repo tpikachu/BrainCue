@@ -301,10 +301,16 @@ impl Engine {
         if self.warmed.insert(e.utterance) {
             self.provider.warm();
         }
-        // The card: a correction lands on the question it corrects.
+        // The card: a correction lands on the question it corrects. Its first
+        // event starts the card over: the old answer is cleared at once (it
+        // answers the wrong question) and the correction is answered as a new
+        // question on the same card.
+        let mut is_correction = false;
         let card_id = match e.corrects.and_then(|u| self.utterances.get(&u).copied()) {
             Some(c) => {
-                self.utterances.insert(e.utterance, c);
+                if self.utterances.insert(e.utterance, c).is_none() {
+                    is_correction = true;
+                }
                 c
             }
             None => match self.utterances.get(&e.utterance) {
@@ -339,14 +345,15 @@ impl Engine {
                 }
             },
         };
-        let is_correction = e.corrects.is_some() && self.cards.get(&card_id).is_some_and(|c| c.final_seen);
         if is_correction {
-            // A new question for the same card: start over on it.
             if let Some(c) = self.cards.get_mut(&card_id) {
                 c.final_seen = false;
                 c.question_end_ms = None;
                 c.recorded = false;
+                c.technical = is_technical(&e.text);
             }
+            self.replace(card_id, Content::None).await;
+            self.push_card(card_id, None).await;
         }
 
         if !e.is_question {
@@ -423,7 +430,7 @@ impl Engine {
                         self.start_request(card_id, &e.text, false).await;
                     }
                 }
-                Kind::Request { speculative: false, .. } if !is_correction => {
+                Kind::Request { speculative: false, .. } => {
                     self.maybe_record(card_id).await;
                 }
                 _ => self.start_request(card_id, &e.text, false).await,
@@ -753,6 +760,7 @@ impl Engine {
             "painted_before_end".into(),
             serde_json::json!(c.painted_ms.is_some_and(|p| p < q_end) as u8),
         );
+        detail.insert("card".into(), serde_json::json!(c.id));
         detail.insert("revisions".into(), serde_json::json!(c.revisions));
         detail.insert("cancelled".into(), serde_json::json!(c.cancelled_here));
         detail.insert("technical".into(), serde_json::json!(c.technical as u8));
@@ -1252,6 +1260,26 @@ mod tests {
         at(&r, 3000).await;
         let first = drain(&mut r).await;
         assert_eq!(shown(&cards(&first))[&1].state, CardState::Done);
+        // The correction arrives as interim updates first, then its final.
+        let mut c1 = ev(7, "Sorry, I meant how do you", false, false, 3200);
+        c1.corrects = Some(6);
+        r.tx.send(Input::Event(c1)).await.unwrap();
+        at(&r, 3300).await;
+        let cleared = drain(&mut r).await;
+        assert_eq!(
+            shown(&cards(&cleared))[&1].view.first_line,
+            "",
+            "the old answer is cleared as soon as the correction starts"
+        );
+        let mut c2 = ev(
+            7,
+            "Sorry, I meant how do you approach design reviews",
+            false,
+            true,
+            3400,
+        );
+        c2.corrects = Some(6);
+        r.tx.send(Input::Event(c2)).await.unwrap();
         let mut corr = ev(
             7,
             "Sorry, I meant how do you approach design reviews with product managers",
@@ -1263,7 +1291,11 @@ mod tests {
         r.tx.send(Input::Event(corr)).await.unwrap();
         at(&r, 7000).await;
         let out = drain(&mut r).await;
-        let all: Vec<CardUpdate> = cards(&first).into_iter().chain(cards(&out)).collect();
+        let all: Vec<CardUpdate> = cards(&first)
+            .into_iter()
+            .chain(cards(&cleared))
+            .chain(cards(&out))
+            .collect();
         let s = shown(&all);
         assert_eq!(s.len(), 1, "exactly one card");
         assert!(
@@ -1271,10 +1303,11 @@ mod tests {
             "{:?}",
             s[&1].view.first_line
         );
-        assert_eq!(
-            latency(&first).len() + latency(&out).len(),
-            2,
-            "each question gets its record"
+        let recs: Vec<LatencyRecord> = latency(&first).into_iter().chain(latency(&out)).collect();
+        assert_eq!(recs.len(), 2, "each question gets its record");
+        assert_ne!(
+            recs[0].detail["provider_queued_ms"], recs[1].detail["provider_queued_ms"],
+            "the correction is answered by its own request"
         );
     }
 
