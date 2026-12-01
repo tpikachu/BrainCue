@@ -16,6 +16,7 @@ fn migrations() -> Migrations<'static> {
     Migrations::new(vec![
         M::up(include_str!("../migrations/0001_init.sql")),
         M::up(include_str!("../migrations/0002_home.sql")),
+        M::up(include_str!("../migrations/0003_answers.sql")),
     ])
 }
 
@@ -110,7 +111,7 @@ mod tests {
     #[test]
     fn migrates_to_the_latest_schema_with_every_planned_table() {
         let s = Store::memory().unwrap();
-        assert_eq!(s.schema_version().unwrap(), 2);
+        assert_eq!(s.schema_version().unwrap(), 3);
         let t = s.tables().unwrap();
         for name in [
             "answers",
@@ -138,7 +139,7 @@ mod tests {
         }
         let s = Store::open(&path).unwrap();
         assert_eq!(s.get_setting("answer_length").unwrap().as_deref(), Some("short"));
-        assert_eq!(s.schema_version().unwrap(), 2);
+        assert_eq!(s.schema_version().unwrap(), 3);
         drop(s);
         let _ = std::fs::remove_dir_all(&dir);
     }

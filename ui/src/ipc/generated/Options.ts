@@ -4,4 +4,8 @@ import type { Choice } from "./Choice";
 /**
  * The lists Settings and the setup sheet offer.
  */
-export type Options = { models: Array<Choice>, languages: Array<string>, coding_languages: Array<string>, };
+export type Options = { models: Array<Choice>, languages: Array<string>, coding_languages: Array<string>, 
+/**
+ * The eight scenarios with their sheet descriptions (prompt copy, M5).
+ */
+scenarios: Array<Choice>, };

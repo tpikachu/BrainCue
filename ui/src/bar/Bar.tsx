@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { invoke, listen, type LiveSession } from '../ipc';
+import { invoke, listen, type CardUpdate, type LiveSession } from '../ipc';
+import { Answer, mergeCard } from './Answer';
 
 // The live bar in its idle state (design: LiveIdle.dc.html), M2. Audio (M3),
 // answers (M5) and the ⋯ menu (M6) come later; End session sits in the bar
@@ -24,6 +25,9 @@ export function Bar() {
   const [typing, setTyping] = useState(false);
   const [ending, setEnding] = useState(false);
   const ask = useRef<HTMLInputElement>(null);
+  const [cards, setCards] = useState<Map<number, CardUpdate>>(new Map());
+  const box = useRef<HTMLDivElement>(null);
+  const lastHeight = useRef(0);
 
   useEffect(() => {
     const block = (e: MouseEvent) => e.preventDefault();
@@ -38,7 +42,11 @@ export function Bar() {
         setLive(l);
         setEnding(false);
       }),
-      listen('session://ended', () => setLive(null)),
+      listen('session://ended', () => {
+        setLive(null);
+        setCards(new Map());
+      }),
+      listen('answer://card', (u) => setCards((m) => mergeCard(m, u))),
     ];
     const t = window.setInterval(() => setNow(Date.now()), 1000);
     return () => {
@@ -57,11 +65,34 @@ export function Bar() {
     }
   }
 
-  async function endTyping() {
+  async function endTyping(send: boolean) {
+    const text = ask.current?.value.trim() ?? '';
     setTyping(false);
     ask.current?.blur();
     await invoke('typing_end');
+    if (send && text && ask.current) {
+      ask.current.value = '';
+      await invoke('ask', { text }).catch(() => {});
+    }
   }
+
+  // The window follows the content: the answer drops down under the bar.
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      const h = Math.ceil(el.getBoundingClientRect().height) + 16;
+      if (Math.abs(h - lastHeight.current) > 2) {
+        lastHeight.current = h;
+        invoke('bar_set_height', { height: h }).catch(() => {});
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // The newest question's card.
+  const current = [...cards.values()].sort((a, b) => b.card - a.card)[0];
 
   async function end() {
     setEnding(true);
@@ -79,7 +110,7 @@ export function Bar() {
 
   const elapsed = live ? now / 1000 - live.started_at : 0;
   return (
-    <div style={{ margin: 8, display: 'flex', flexDirection: 'column', gap: 8, color: 'var(--text)' }}>
+    <div ref={box} style={{ margin: 8, display: 'flex', flexDirection: 'column', gap: 8, color: 'var(--text)' }}>
       <div
         style={{
           height: 56, boxSizing: 'border-box', padding: '0 8px 0 16px', borderRadius: 16, border: '1px solid var(--field-line)',
@@ -104,7 +135,8 @@ export function Bar() {
           data-typing={typing ? 'on' : 'off'}
           onMouseDown={beginTyping}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === 'Escape') void endTyping();
+            if (e.key === 'Enter') void endTyping(true);
+            else if (e.key === 'Escape') void endTyping(false);
           }}
         />
         <span
@@ -126,7 +158,9 @@ export function Bar() {
         </button>
       </div>
 
-      {live?.show_card && (
+      {current && current.state !== 'withdrawn' && <Answer card={current} />}
+
+      {live?.show_card && !current && (
         <div role="region" aria-label="Shortcuts" style={{ boxSizing: 'border-box', padding: 16, borderRadius: 14, border: '1px solid var(--field-line)', background: 'color-mix(in srgb, var(--panel) 94%, transparent)', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <span style={{ fontSize: 14, fontWeight: 600 }}>Answers drop down here, right under the camera, as the question is asked.</span>
           <div style={{ display: 'grid', gridTemplateColumns: '150px minmax(0, 1fr)', gap: '8px 14px', fontSize: 13, color: 'var(--text-2)', alignItems: 'center' }}>

@@ -27,16 +27,36 @@ export const KIND_OPTIONS: { value: SessionKind; label: string; group: string; d
   { value: 'assessment', label: 'Online assessment', group: 'Other' },
 ];
 
-export const SCENARIOS: { value: Scenario; label: string; about: string }[] = [
-  { value: 'general', label: 'General', about: 'Clear, honest answers for any role: the point first, then one example from your experience.' },
-  { value: 'software_engineering', label: 'Software engineering', about: 'Answers lead with the decision and its trade-off, name concrete tech, and add a short code sketch when asked.' },
-  { value: 'system_design', label: 'System design', about: 'Requirements first, then components, data flow and scaling, with the trade-offs named.' },
-  { value: 'product_manager', label: 'Product or project manager', about: 'User problem, the metric that moves, and how you would prioritise and ship.' },
-  { value: 'consultant', label: 'Consultant', about: 'Structured: the framework, the key numbers, and a recommendation you can defend.' },
-  { value: 'cyber_security', label: 'Cyber security', about: 'Threats, controls and detection, with the standard you would follow.' },
-  { value: 'data_science', label: 'Data science', about: 'The question, the data, the method and how you would validate it.' },
-  { value: 'cloud_engineering', label: 'Cloud engineering', about: 'Services, reliability, cost and security, with the setup you would run.' },
+/** Scenario names, in the sheet's order. Their one-line descriptions are
+ *  prompt copy and come from the core (`options().scenarios`). */
+export const SCENARIOS: { value: Scenario; label: string }[] = [
+  { value: 'general', label: 'General' },
+  { value: 'software_engineering', label: 'Software engineering' },
+  { value: 'system_design', label: 'System design' },
+  { value: 'product_manager', label: 'Product or project manager' },
+  { value: 'consultant', label: 'Consultant' },
+  { value: 'cyber_security', label: 'Cyber security' },
+  { value: 'data_science', label: 'Data science' },
+  { value: 'cloud_engineering', label: 'Cloud engineering' },
 ];
+
+/** The setup sheet's prepared-answers line. */
+export function preparedLine(p: { ready: number; planned: number; status: string } | null, kind: string): string {
+  if (kind === 'assessment') return 'You can start now.';
+  if (!p) return 'Preparing answers to likely questions… You can start now.';
+  switch (p.status) {
+    case 'no_key':
+      return 'Add your OpenAI key in Settings to prepare answers to likely questions. You can start now.';
+    case 'ready':
+      return p.planned > 0 ? `${p.planned} answers to likely questions are ready. You can start now.` : 'You can start now.';
+    case 'failed':
+      return 'Couldn’t prepare answers right now; questions will be answered live. You can start now.';
+    case 'partial':
+      return `${p.ready} of ${p.planned} likely answers are ready; the rest will be answered live. You can start now.`;
+    default:
+      return `Preparing answers to likely questions from your documents and this role: ${p.ready} of ${p.planned} ready. You can start now.`;
+  }
+}
 
 export const DOC_TAG: Record<DocKind, string> = { pdf: 'PDF', docx: 'DOCX', txt: 'TXT' };
 

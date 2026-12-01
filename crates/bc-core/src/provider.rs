@@ -1,11 +1,17 @@
 //! The OpenAI client (PLAN §5 `provider`). M1 builds the pooled client and the
-//! key check; streaming answers, warm-up and per-request timing come in M5.
+//! key check; M5 adds streaming answers, warm-up and per-request timing
+//! (`stream`), the provider trait and timing record (`llm`), and a simulated
+//! provider (`sim`).
 //!
 //! The key check is the free `GET /v1/models` call (it lists the models the
 //! key can use; it costs nothing). Tests never reach the real API: they point
 //! the client at a local stub. A base-URL override from the environment
 //! (`BRAINCUE_TEST_PROVIDER_URL`) is honoured ONLY for loopback addresses, so a
 //! stray variable can never send the key anywhere else.
+
+pub mod llm;
+pub mod sim;
+pub mod stream;
 
 use crate::{CoreError, Result};
 use serde::{Deserialize, Serialize};

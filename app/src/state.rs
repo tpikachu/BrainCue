@@ -13,6 +13,10 @@ pub struct AppState {
     pub heal_schedule: HealSchedule,
     /// The session the bar is showing, if any.
     pub live: Mutex<Option<crate::ipc::LiveSession>>,
+    /// The live session's answer engine (M5).
+    pub engine: Mutex<Option<crate::live::LiveEngine>>,
+    /// Prepared-answer generation for the open sheet or the live session.
+    pub prepare: Mutex<Option<crate::live::PrepareJob>>,
 }
 
 pub struct BarHandle {

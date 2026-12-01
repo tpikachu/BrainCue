@@ -6,6 +6,7 @@ mod bar;
 mod commands;
 mod home;
 pub mod ipc;
+mod live;
 pub mod parse;
 mod screens;
 mod selftest;
@@ -62,6 +63,11 @@ pub fn run() {
             home::settings_get,
             home::settings_save,
             home::key_replace,
+            home::prepare_start,
+            home::prepare_stop,
+            home::ask,
+            home::answer_painted,
+            home::bar_set_height,
         ])
         .setup(move |app| {
             let data = state::data_dir(app.handle())?;
@@ -75,6 +81,8 @@ pub fn run() {
                 bar: Mutex::new(None),
                 heal_schedule: state::heal_schedule(),
                 live: Mutex::new(None),
+                engine: Mutex::new(None),
+                prepare: Mutex::new(None),
             });
 
             let handle = app.handle().clone();

@@ -60,7 +60,41 @@ pub fn add(store: &Store, profile_id: i64, name: &str, p: &Parsed) -> Result<Doc
             p.truncated
         ],
     )?;
-    get(store, store.conn().last_insert_rowid())
+    let id = store.conn().last_insert_rowid();
+    // The local index's passages, and a hash for prepared-set keys (M5).
+    store.conn().execute(
+        "UPDATE documents SET content_hash = ?1 WHERE id = ?2",
+        params![content_hash(&p.text), id],
+    )?;
+    crate::grounding::store_chunks(store, id, &p.text)?;
+    get(store, id)
+}
+
+/// A short hex SHA-256 of a text (part of prepared-set keys).
+pub fn content_hash(text: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let d = Sha256::digest(text.as_bytes());
+    d.iter().take(16).map(|b| format!("{b:02x}")).collect()
+}
+
+/// The stored hash of a document's text.
+pub fn hash_of(store: &Store, id: i64) -> Result<String> {
+    let h: String = store
+        .conn()
+        .query_row("SELECT content_hash FROM documents WHERE id = ?1", params![id], |r| {
+            r.get(0)
+        })
+        .optional()?
+        .ok_or(CoreError::NotFound("document"))?;
+    if h.is_empty() {
+        // Added before M5: hash it now.
+        let h = content_hash(&text(store, id)?);
+        store
+            .conn()
+            .execute("UPDATE documents SET content_hash = ?1 WHERE id = ?2", params![h, id])?;
+        return Ok(h);
+    }
+    Ok(h)
 }
 
 pub fn get(store: &Store, id: i64) -> Result<Document> {

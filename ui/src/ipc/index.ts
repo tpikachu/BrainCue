@@ -8,6 +8,13 @@
 import { invoke as tauriInvoke } from '@tauri-apps/api/core';
 import { listen as tauriListen, type UnlistenFn } from '@tauri-apps/api/event';
 import type { AddResult } from './generated/AddResult';
+import type { AnswerPath } from './generated/AnswerPath';
+import type { AnswerView } from './generated/AnswerView';
+import type { CardState } from './generated/CardState';
+import type { CardUpdate } from './generated/CardUpdate';
+import type { PrepareProgress } from './generated/PrepareProgress';
+import type { SetStatus } from './generated/SetStatus';
+import type { SourceRef } from './generated/SourceRef';
 import type { AnswerStructure } from './generated/AnswerStructure';
 import type { AppInfo } from './generated/AppInfo';
 import type { BarStatus } from './generated/BarStatus';
@@ -37,6 +44,13 @@ import type { TypingResult } from './generated/TypingResult';
 
 export type {
   AddResult,
+  AnswerPath,
+  AnswerView,
+  CardState,
+  CardUpdate,
+  PrepareProgress,
+  SetStatus,
+  SourceRef,
   AnswerStructure,
   AppInfo,
   BarStatus,
@@ -103,6 +117,11 @@ export interface Commands {
   settings_get: [None, Settings];
   settings_save: [{ settings: Settings }, Settings];
   key_replace: [{ key: string }, KeyCheck];
+  prepare_start: [{ profileId: number; setup: SessionSetup }, PrepareProgress];
+  prepare_stop: [{ key: string }, null];
+  ask: [{ text: string }, null];
+  answer_painted: [{ card: number; rev: number }, null];
+  bar_set_height: [{ height: number }, null];
 }
 
 /** Event name → payload. Must match app/src/ipc.rs `events`. */
@@ -112,6 +131,8 @@ export interface Events {
   'key://checked': KeyCheck;
   'session://started': LiveSession;
   'session://ended': SessionSummary | null;
+  'answer://card': CardUpdate;
+  'prepare://progress': PrepareProgress;
 }
 
 export function invoke<C extends keyof Commands>(

@@ -1,16 +1,18 @@
 // 3 · The setup sheet (design: Setup.dc.html), one per session type, filled
 // in from the profile's last session of that type. Start stores the session
 // and shows the live bar.
-import { useEffect, useState } from 'react';
-import { errorText, invoke, type Document, type LiveSession, type Options, type Profile, type SessionKind, type SessionSetup } from '../ipc';
+import { useEffect, useRef, useState } from 'react';
+import { errorText, invoke, listen, type Document, type LiveSession, type Options, type PrepareProgress, type Profile, type SessionKind, type SessionSetup } from '../ipc';
 import { useDropTarget } from './App';
 import { AudioCard, placeholderAudio, StepBadge } from './Audio';
 import { browse } from './files';
 import { addFiles } from './Home';
-import { KIND_LABEL, SCENARIOS, START_LABEL } from './labels';
+import { KIND_LABEL, preparedLine, SCENARIOS, START_LABEL } from './labels';
 import { Select, Toast } from './ui';
 
 export const JD_MAX = 8000;
+/** Inputs must be still this long before a prepared set is (re)started. */
+export const PREPARE_DEBOUNCE_MS = 1500;
 
 export interface SetupProps {
   profile: Profile;
@@ -28,6 +30,35 @@ export function Setup({ profile, kind, live, onBack, onStarted, onDocsChanged }:
   const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState<string[]>([]);
   const [reading, setReading] = useState(false);
+  const [progress, setProgress] = useState<PrepareProgress | null>(null);
+  const keyRef = useRef<string | null>(null);
+  const started = useRef(false);
+
+  // Prepared answers: (re)start once the sheet's inputs have been still for a
+  // moment; the core reuses an unchanged set, and never starts without a key.
+  useEffect(() => {
+    if (!setup || live || setup.kind === 'assessment') return;
+    const t = window.setTimeout(() => {
+      invoke('prepare_start', { profileId: profile.id, setup })
+        .then((p) => {
+          keyRef.current = p.key || null;
+          setProgress(p);
+        })
+        .catch(() => {});
+    }, PREPARE_DEBOUNCE_MS);
+    return () => window.clearTimeout(t);
+  }, [setup, profile.id, live]);
+
+  useEffect(() => {
+    const un = listen('prepare://progress', (p) => {
+      if (p.key === keyRef.current) setProgress(p);
+    });
+    return () => {
+      un.then((f) => f());
+      // Left without starting: stop generating (the set is kept).
+      if (!started.current && keyRef.current) invoke('prepare_stop', { key: keyRef.current }).catch(() => {});
+    };
+  }, []);
 
   useEffect(() => {
     Promise.all([invoke('session_prefill', { profileId: profile.id, kind }), invoke('docs_list', { profileId: profile.id }), invoke('options')])
@@ -81,7 +112,9 @@ export function Setup({ profile, kind, live, onBack, onStarted, onDocsChanged }:
     if (!setup || busy) return;
     setBusy(true);
     try {
-      onStarted(await invoke('session_start', { profileId: profile.id, setup }));
+      const l = await invoke('session_start', { profileId: profile.id, setup });
+      started.current = true;
+      onStarted(l);
     } catch (e) {
       setMessages([errorText(e)]);
     } finally {
@@ -148,7 +181,7 @@ export function Setup({ profile, kind, live, onBack, onStarted, onDocsChanged }:
               {setup.mode === 'quick' ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <Select label="Scenario" id="scenario" value={setup.scenario} onChange={(v) => patch({ scenario: v })} options={SCENARIOS.map((s) => ({ value: s.value, label: s.label }))} />
-                  <span style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--muted)' }}>{SCENARIOS.find((s) => s.value === setup.scenario)?.about}</span>
+                  <span style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--muted)' }}>{options?.scenarios.find((s) => s.id === setup.scenario)?.label}</span>
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -216,7 +249,7 @@ export function Setup({ profile, kind, live, onBack, onStarted, onDocsChanged }:
           <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
         </svg>
         <span style={{ flex: 1, fontSize: 14, color: 'var(--text-2)' }} data-testid="prepared">
-          {setup?.kind === 'interview' ? 'Prepared answers to likely questions arrive in a later update. You can start now.' : 'You can start now.'}
+          {preparedLine(progress, setup?.kind ?? kind)}
         </span>
         <button type="button" className="btn primary tall" onClick={start} disabled={!setup || busy || live != null} title={live ? 'A session is already running' : undefined}>
           {START_LABEL[kind]}
