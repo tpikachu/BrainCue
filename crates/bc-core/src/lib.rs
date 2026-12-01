@@ -17,6 +17,7 @@ pub mod detect;
 pub mod docs;
 pub mod documents;
 pub mod error;
+pub mod grounding;
 pub mod metrics;
 pub mod profiles;
 pub mod provider;
