@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "region",
+  "description": "The region window: events only. App commands carry no extra permissions; secrets never cross IPC.",
+  "windows": ["region"],
+  "permissions": ["core:event:default"]
+}

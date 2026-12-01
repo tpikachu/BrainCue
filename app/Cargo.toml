@@ -1,0 +1,35 @@
+[package]
+name = "braincue"
+description = "BrainCue 3 — interview and meeting copilot (Tauri shell)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "braincue_lib"
+path = "src/lib.rs"
+
+[[bin]]
+name = "braincue"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+bc-core = { path = "../crates/bc-core" }
+bc-stealth = { path = "../crates/bc-stealth" }
+tauri = { version = "2", features = [] }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+ts-rs = "12"
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

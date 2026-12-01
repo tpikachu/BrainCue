@@ -1,20 +1,43 @@
-name: CI
+name: CI (v3)
+
+# BrainCue 3 quality gates (PLAN §6 M1), on Windows: Rust format and lints,
+# Rust tests (including the live-bar self-test), UI typecheck and tests, and an
+# unsigned NSIS installer build. 2.x lives on master and is not built here.
 
 on:
   push:
-    branches: [main, master]
+    branches: ['v3/**']
   pull_request:
+    branches: ['v3/**']
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+      - name: Rust format
+        run: cargo fmt --all -- --check
+      - name: Rust lints
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Rust tests
+        run: cargo test --workspace
+      - name: UI typecheck
+        run: npm run typecheck
+      - name: UI tests
+        run: npm run test:ui
+      - name: Production build and installer (unsigned NSIS)
+        run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: braincue-nsis
+          path: target/release/bundle/nsis/*.exe
+          if-no-files-found: error

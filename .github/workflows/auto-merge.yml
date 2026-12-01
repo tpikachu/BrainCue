@@ -17,6 +17,10 @@ name: Arm auto-merge
 on:
   pull_request_target:
     types: [opened, reopened]
+    # Only PRs into master (2.x). Under pull_request_target the BASE branch's
+    # copy of this file decides, so once this reaches v3/main, PRs into
+    # v3/main are never auto-armed: v3 milestones merge after PM review.
+    branches: [master]
 
 permissions:
   contents: write
