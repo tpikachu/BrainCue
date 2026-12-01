@@ -4,7 +4,7 @@
 
 use crate::ipc::{
     events, AddResult, Boot, Choice, CmdError, CmdResult, Document, FirstRunResult, KeyCheck, LiveSession, Options,
-    Profile, SessionKind, SessionSetup, SessionSummary, Settings, TextResult,
+    PrepareProgress, Profile, SessionKind, SessionSetup, SessionSummary, Settings, TextResult,
 };
 use crate::parse::parse_isolated;
 use crate::state::{keys, AppState};
@@ -13,6 +13,17 @@ use bc_core::docs::TIME_LIMIT;
 use bc_core::{documents, profiles, secrets, sessions, settings};
 use std::path::PathBuf;
 use tauri::{AppHandle, Emitter, Manager, State};
+
+const SCENARIOS: &[bc_core::sessions::Scenario] = &[
+    bc_core::sessions::Scenario::General,
+    bc_core::sessions::Scenario::SoftwareEngineering,
+    bc_core::sessions::Scenario::SystemDesign,
+    bc_core::sessions::Scenario::ProductManager,
+    bc_core::sessions::Scenario::Consultant,
+    bc_core::sessions::Scenario::CyberSecurity,
+    bc_core::sessions::Scenario::DataScience,
+    bc_core::sessions::Scenario::CloudEngineering,
+];
 
 pub const CODING_LANGUAGES: &[&str] = &[
     "Python",
@@ -66,6 +77,16 @@ pub fn options() -> Options {
             .collect(),
         languages: settings::LANGUAGES.iter().map(|s| s.to_string()).collect(),
         coding_languages: CODING_LANGUAGES.iter().map(|s| s.to_string()).collect(),
+        scenarios: SCENARIOS
+            .iter()
+            .map(|s| Choice {
+                id: serde_json::to_value(s)
+                    .ok()
+                    .and_then(|v| v.as_str().map(str::to_string))
+                    .unwrap_or_default(),
+                label: bc_core::answer::prompts::scenario_description(*s).to_string(),
+            })
+            .collect(),
     }
 }
 
@@ -302,7 +323,10 @@ pub fn session_start(
     if state.live.lock().unwrap().is_some() {
         return Err(CmdError::App("A session is already running. End it first.".into()));
     }
-    let summary = sessions::start(&state.store.lock().unwrap(), profile_id, setup)?;
+    let summary = sessions::start(&state.store.lock().unwrap(), profile_id, setup.clone())?;
+    if let Err(e) = crate::live::start_engine(&app, summary.id, profile_id, &setup) {
+        tracing::warn!(error = %e, "answer engine didn't start");
+    }
     let live = live_for(&state, &summary)?;
     *state.live.lock().unwrap() = Some(live.clone());
     let h = if live.show_card {
@@ -327,6 +351,7 @@ pub fn session_live(state: State<'_, AppState>) -> Option<LiveSession> {
 #[tauri::command]
 pub fn session_end(app: AppHandle, state: State<'_, AppState>) -> CmdResult<Option<SessionSummary>> {
     let live = state.live.lock().unwrap().take();
+    crate::live::stop_engine(&app);
     crate::bar::hide(&app);
     let ended = match live {
         Some(l) => Some(sessions::end(&state.store.lock().unwrap(), l.id)?),
@@ -376,4 +401,44 @@ pub async fn key_replace(state: State<'_, AppState>, key: String) -> CmdResult<K
         secrets::save_api_key(&state.store.lock().unwrap(), &key)?;
     }
     Ok(check)
+}
+
+// ---- answers (M5) ---------------------------------------------------------------------
+
+/// The setup sheet asks for its prepared set (debounced in the UI). Never
+/// starts without a key; an unchanged sheet reuses its set.
+#[tauri::command]
+pub fn prepare_start(app: AppHandle, profile_id: i64, setup: SessionSetup) -> CmdResult<PrepareProgress> {
+    Ok(crate::live::prepare_start(&app, profile_id, setup)?)
+}
+
+/// The sheet was left without starting.
+#[tauri::command]
+pub fn prepare_stop(app: AppHandle, key: String) {
+    crate::live::prepare_stop(&app, &key);
+}
+
+/// A question typed in the bar's Ask field.
+#[tauri::command]
+pub fn ask(app: AppHandle, text: String) -> CmdResult<()> {
+    if text.trim().is_empty() {
+        return Ok(());
+    }
+    if crate::live::ask(&app, &text) {
+        Ok(())
+    } else {
+        Err(CmdError::App("No session is running.".into()))
+    }
+}
+
+/// The bar painted a card's first sentence (the PLAN §4 metric's end).
+#[tauri::command]
+pub fn answer_painted(app: AppHandle, card: u64, rev: u32) {
+    crate::live::painted(&app, card, rev);
+}
+
+/// The bar's content height changed (the answer drops down under it).
+#[tauri::command]
+pub fn bar_set_height(app: AppHandle, height: f64) {
+    crate::bar::place(&app, height.clamp(crate::bar::HEIGHT, 640.0));
 }

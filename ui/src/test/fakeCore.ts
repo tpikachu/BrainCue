@@ -23,7 +23,21 @@ export const DEFAULT_SETTINGS: Settings = {
   },
 };
 
+/** The core's scenario descriptions (prompt copy v2), as options() sends them. */
+export const SCENARIO_COPY = [
+  { id: 'general', label: 'Clear, honest answers for any role: the point first, then one example from your own experience.' },
+  { id: 'software_engineering', label: 'Answers lead with the decision and its trade-off, name concrete tech, and add a short code sketch when asked.' },
+  { id: 'system_design', label: 'The design in one sentence, then requirements and scale, the components and data flow, and every trade-off named.' },
+  { id: 'product_manager', label: "The user problem, the metric that moves, and how you'd prioritize, ship and learn, with an example you led." },
+  { id: 'consultant', label: 'Structured and top-down. The answer first, a simple framework behind it, and the numbers that decide it.' },
+  { id: 'cyber_security', label: "The threat, the control, and how you'd detect and respond, with the standards you'd follow." },
+  { id: 'data_science', label: "The business goal behind the question, the data and method, and how you'd validate it and explain it." },
+  { id: 'cloud_engineering', label: "Services and architecture, then reliability, cost and security, with the setup you'd actually run." },
+];
+
 export interface FakeOptions {
+  /** prepare_start answers with this (default: generating, 0 of 30). */
+  prepare?: { status: string; ready: number; planned: number };
   profiles?: string[];
   check?: KeyCheck;
   /** path → failure sentence (otherwise the file parses). */
@@ -76,7 +90,7 @@ export function fakeCore(opts: FakeOptions = {}) {
         case 'boot':
           return { first_run: profiles.length === 0, profiles: structuredClone(profiles), active_profile: active, key, live };
         case 'options':
-          return { models: [{ id: 'gpt-6-luna', label: 'GPT-6 Luna · Fast' }, { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra · Stronger' }], languages: ['English', 'German', 'French'], coding_languages: ['Python', 'Go', 'Java'] };
+          return { models: [{ id: 'gpt-6-luna', label: 'GPT-6 Luna · Fast' }, { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra · Stronger' }], languages: ['English', 'German', 'French'], coding_languages: ['Python', 'Go', 'Java'], scenarios: SCENARIO_COPY };
         case 'first_run': {
           const check = opts.check ?? { kind: 'valid', models: 3 };
           if (!args.skipCheck && check.kind !== 'valid') return { kind: 'key_failed', check };
@@ -202,6 +216,13 @@ export function fakeCore(opts: FakeOptions = {}) {
           return { on: true, focus_ok: true, ms: 2 };
         case 'typing_end':
           return { on: false, focus_ok: true, ms: 2 };
+        case 'prepare_start':
+          return { key: 'set-' + JSON.stringify(args.setup).length, ready: 0, planned: 30, status: 'generating', ...(opts.prepare ?? {}) };
+        case 'prepare_stop':
+        case 'ask':
+        case 'answer_painted':
+        case 'bar_set_height':
+          return null;
         case 'plugin:dialog|open':
           return null;
         default:

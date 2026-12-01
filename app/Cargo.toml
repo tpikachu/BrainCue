@@ -28,6 +28,8 @@ tracing.workspace = true
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 ts-rs = "12"
 tauri-plugin-dialog = "2"
+tokio = { version = "1", features = ["rt", "sync"] }
+tokio-util = "0.7"
 
 [target.'cfg(windows)'.dependencies.webview2-com]
 version = "0.39"

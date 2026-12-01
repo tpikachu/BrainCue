@@ -6,6 +6,8 @@
 use serde::Serialize;
 use ts_rs::TS;
 
+pub use bc_core::answer::engine::CardUpdate;
+pub use bc_core::answer::prepare::PrepareProgress;
 pub use bc_core::documents::Document;
 pub use bc_core::profiles::Profile;
 pub use bc_core::provider::KeyCheck;
@@ -22,6 +24,10 @@ pub mod events {
     pub const SESSION_STARTED: &str = "session://started";
     /// The session ended (from the bar): the main window returns to Home.
     pub const SESSION_ENDED: &str = "session://ended";
+    /// An answer card changed (M5): the bar draws its newest revision.
+    pub const ANSWER_CARD: &str = "answer://card";
+    /// Prepared-answer progress for the setup sheet ("18 of 30 ready").
+    pub const PREPARE_PROGRESS: &str = "prepare://progress";
 }
 
 #[derive(Clone, Debug, Serialize, TS)]
@@ -138,6 +144,8 @@ pub struct Options {
     pub models: Vec<Choice>,
     pub languages: Vec<String>,
     pub coding_languages: Vec<String>,
+    /// The eight scenarios with their sheet descriptions (prompt copy, M5).
+    pub scenarios: Vec<Choice>,
 }
 
 /// The session the bar shows.

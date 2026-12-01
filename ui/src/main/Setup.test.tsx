@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { emit } from '@tauri-apps/api/event';
 import { fakeCore } from '../test/fakeCore';
 import { dropFiles, resetFiles, willPick } from '../test/filesMock';
 import { App } from './App';
@@ -50,7 +51,7 @@ describe('setup sheet', () => {
     const audio = screen.getByRole('region', { name: 'Audio' });
     expect(within(audio).getByText('Interviewer')).toBeInTheDocument();
     expect(within(audio).getByRole('meter', { name: 'You level' })).not.toHaveAttribute('aria-valuenow');
-    expect(screen.getByTestId('prepared')).toHaveTextContent('arrive in a later update');
+    expect(screen.getByTestId('prepared')).toHaveTextContent('Preparing answers to likely questions');
   });
 
   it('all eight scenarios, and Custom prompt instead of a scenario', async () => {
@@ -153,3 +154,53 @@ describe('setup sheet', () => {
     expect(await screen.findByRole('heading', { name: 'Start a session' })).toBeInTheDocument();
   });
 });
+
+describe('prepared answers on the sheet', () => {
+  it('start once the inputs are still, show progress, and restart only when they change', async () => {
+    const core = fakeCore({ profiles: ['Alex'], sessions: [last] });
+    await openSheet('interview');
+    await screen.findByDisplayValue('Acme');
+    await waitFor(() => expect(core.names()).toContain('prepare_start'), { timeout: 3000 });
+    expect(core.calls.filter((c) => c.cmd === 'prepare_start')).toHaveLength(1);
+    const key = 'set-' + JSON.stringify(last.setup).length;
+    await act(() => emit('prepare://progress', { key, ready: 18, planned: 30, status: 'generating' }));
+    expect(screen.getByTestId('prepared')).toHaveTextContent('18 of 30 ready. You can start now.');
+    // Progress for another set (an older sheet) is ignored.
+    await act(() => emit('prepare://progress', { key: 'other', ready: 2, planned: 30, status: 'generating' }));
+    expect(screen.getByTestId('prepared')).toHaveTextContent('18 of 30 ready');
+    // Typing changes the inputs: one more start, after the pause.
+    await userEvent.type(screen.getByLabelText('Company'), 'X');
+    await waitFor(() => expect(core.calls.filter((c) => c.cmd === 'prepare_start')).toHaveLength(2), { timeout: 3000 });
+  });
+
+  it('say so without a key, and stop when the sheet is left without starting', async () => {
+    const core = fakeCore({ profiles: ['Alex'], prepare: { status: 'no_key', ready: 0, planned: 30 } });
+    const { unmount } = await openSheetR('interview');
+    await waitFor(() => expect(screen.getByTestId('prepared')).toHaveTextContent('Add your OpenAI key in Settings'), { timeout: 3000 });
+    unmount();
+    expect(core.names()).toContain('prepare_stop');
+  });
+
+  it('keep generating after Start (no stop)', async () => {
+    const core = fakeCore({ profiles: ['Alex'], sessions: [last] });
+    await openSheet('interview');
+    await waitFor(() => expect(core.names()).toContain('prepare_start'), { timeout: 3000 });
+    await userEvent.click(screen.getByRole('button', { name: 'Start interview' }));
+    await screen.findByText(/is running/);
+    expect(core.names()).not.toContain('prepare_stop');
+  });
+
+  it('the scenario description is the core’s prompt copy', async () => {
+    fakeCore({ profiles: ['Alex'], sessions: [last] });
+    await openSheet('interview');
+    expect(await screen.findByText(/lead with the decision and its trade-off/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Scenario' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Data science' }));
+    expect(screen.getByText(/The business goal behind the question/)).toBeInTheDocument();
+  });
+});
+
+async function openSheetR(kind: string) {
+  window.history.replaceState(null, '', `#/setup/${kind}`);
+  return render(<App />);
+}

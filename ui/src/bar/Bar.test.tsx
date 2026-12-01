@@ -120,3 +120,81 @@ describe('live bar, idle (offline: mocked core)', () => {
     expect(clock(3725)).toBe('1:02:05');
   });
 });
+
+describe('answers under the bar (M5, offline)', () => {
+  const card = (rev: number, first: string, extra: Partial<import('../ipc').CardUpdate> = {}): import('../ipc').CardUpdate => ({
+    card: 1,
+    rev,
+    path: 'fresh',
+    view: { first_line: first, first_complete: first.length > 0, points: [] },
+    sources: [],
+    state: first ? 'streaming' : 'waiting',
+    ...extra,
+  });
+
+  function core() {
+    const calls: { cmd: string; args: unknown }[] = [];
+    mockIPC(
+      (cmd, args) => {
+        calls.push({ cmd, args });
+        if (cmd === 'session_live') return LIVE;
+        if (cmd === 'typing_begin') return { on: true, focus_ok: true, ms: 3 };
+        if (cmd === 'typing_end') return { on: false, focus_ok: true, ms: 3 };
+        return null;
+      },
+      { shouldMockEvents: true },
+    );
+    return calls;
+  }
+
+  it('shows the newest revision, reports its paint once, and never goes back to an older one', async () => {
+    const calls = core();
+    render(<Bar />);
+    await screen.findByText(/Acme/);
+    await act(() => emit('answer://card', card(1, '')));
+    expect(await screen.findByText('Thinking…')).toBeInTheDocument();
+    // The shortcut card makes way for the answer.
+    expect(screen.queryByRole('region', { name: 'Shortcuts' })).toBeNull();
+    await act(() => emit('answer://card', card(2, 'I led the ledger move to Postgres.', {
+      view: { first_line: 'I led the ledger move to Postgres.', first_complete: true, points: ['Dual writes for two weeks.'] },
+      sources: [{ mark: '[1]', name: 'Project notes', side: 'own', passage: 'Dual-write window of two weeks.' }],
+    })));
+    expect(await screen.findByTestId('first-line')).toHaveTextContent('I led the ledger move to Postgres.');
+    expect(screen.getByText('Dual writes for two weeks.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Sources')).toHaveTextContent('[1] Project notes: Dual-write window of two weeks.');
+    await waitFor(() => expect(calls.filter((c) => c.cmd === 'answer_painted')).toHaveLength(1));
+    expect(calls.find((c) => c.cmd === 'answer_painted')?.args).toEqual({ card: 1, rev: 2 });
+    // A late update for the replaced revision 1 is ignored.
+    await act(() => emit('answer://card', card(1, 'STALE TEXT')));
+    expect(screen.queryByText('STALE TEXT')).toBeNull();
+    // More text in the same revision: no second paint report.
+    await act(() => emit('answer://card', card(2, 'I led the ledger move to Postgres.', { view: { first_line: 'I led the ledger move to Postgres.', first_complete: true, points: ['Dual writes.', 'One flag.'] } })));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(calls.filter((c) => c.cmd === 'answer_painted')).toHaveLength(1);
+  });
+
+  it('Ask sends the typed question when Enter gives the focus back', async () => {
+    const calls = core();
+    render(<Bar />);
+    const ask = screen.getByLabelText('Ask');
+    fireEvent.mouseDown(ask);
+    await waitFor(() => expect(ask).toHaveFocus());
+    await userEvent.type(ask, 'How do you handle on-call?{Enter}');
+    await waitFor(() => expect(calls.some((c) => c.cmd === 'ask')).toBe(true));
+    expect(calls.find((c) => c.cmd === 'ask')?.args).toEqual({ text: 'How do you handle on-call?' });
+    expect(ask).toHaveValue('');
+    // Esc gives the focus back without asking.
+    fireEvent.mouseDown(ask);
+    await waitFor(() => expect(ask).toHaveFocus());
+    await userEvent.type(ask, 'never mind{Escape}');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(calls.filter((c) => c.cmd === 'ask')).toHaveLength(1);
+  });
+
+  it('a failed answer says so in one line', async () => {
+    core();
+    render(<Bar />);
+    await act(() => emit('answer://card', card(3, '', { state: 'failed' })));
+    expect(await screen.findByText(/Couldn’t get an answer/)).toBeInTheDocument();
+  });
+});
