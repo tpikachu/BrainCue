@@ -1,0 +1,71 @@
+{
+  "shots": [
+    {
+      "bytes": 36759,
+      "file": "C:\\Users\\Dev\\Desktop\\Braincue\\bc-v3-m2\\docs\\v3\\results\\M2\\light-1-first-run.png",
+      "ok": true,
+      "screen": "1-first-run"
+    },
+    {
+      "bytes": 62667,
+      "file": "C:\\Users\\Dev\\Desktop\\Braincue\\bc-v3-m2\\docs\\v3\\results\\M2\\light-2-home.png",
+      "ok": true,
+      "screen": "2-home"
+    },
+    {
+      "bytes": 70119,
+      "file": "C:\\Users\\Dev\\Desktop\\Braincue\\bc-v3-m2\\docs\\v3\\results\\M2\\light-2-home-picker.png",
+      "ok": true,
+      "screen": "2-home-picker"
+    },
+    {
+      "bytes": 71788,
+      "file": "C:\\Users\\Dev\\Desktop\\Braincue\\bc-v3-m2\\docs\\v3\\results\\M2\\light-3-setup-interview.png",
+      "ok": true,
+      "screen": "3-setup-interview"
+    },
+    {
+      "bytes": 40059,
+      "file": "C:\\Users\\Dev\\Desktop\\Braincue\\bc-v3-m2\\docs\\v3\\results\\M2\\light-3-setup-meeting.png",
+      "ok": true,
+      "screen": "3-setup-meeting"
+    },
+    {
+      "bytes": 40954,
+      "file": "C:\\Users\\Dev\\Desktop\\Braincue\\bc-v3-m2\\docs\\v3\\results\\M2\\light-3-setup-coding.png",
+      "ok": true,
+      "screen": "3-setup-coding"
+    },
+    {
+      "bytes": 20576,
+      "file": "C:\\Users\\Dev\\Desktop\\Braincue\\bc-v3-m2\\docs\\v3\\results\\M2\\light-3-setup-assessment.png",
+      "ok": true,
+      "screen": "3-setup-assessment"
+    },
+    {
+      "bytes": 71167,
+      "file": "C:\\Users\\Dev\\Desktop\\Braincue\\bc-v3-m2\\docs\\v3\\results\\M2\\light-4-settings.png",
+      "ok": true,
+      "screen": "4-settings"
+    },
+    {
+      "bytes": 69434,
+      "file": "C:\\Users\\Dev\\Desktop\\Braincue\\bc-v3-m2\\docs\\v3\\results\\M2\\light-4-settings-shortcuts.png",
+      "ok": true,
+      "screen": "4-settings-shortcuts"
+    },
+    {
+      "bytes": 33989,
+      "file": "C:\\Users\\Dev\\Desktop\\Braincue\\bc-v3-m2\\docs\\v3\\results\\M2\\light-5-bar-idle.png",
+      "ok": true,
+      "screen": "5-bar-idle"
+    },
+    {
+      "bytes": 73150,
+      "file": "C:\\Users\\Dev\\Desktop\\Braincue\\bc-v3-m2\\docs\\v3\\results\\M2\\light-2-home-session-running.png",
+      "ok": true,
+      "screen": "2-home-session-running"
+    }
+  ],
+  "theme": "light"
+}

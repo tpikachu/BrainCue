@@ -1,11 +1,10 @@
-//! Commands the UI can invoke. Each returns a typed result (`ipc.rs`); none
-//! ever returns the API key.
+//! Commands the UI can invoke: app info, the key, the bar and typing mode, the
+//! region selector. M2's Home, sessions and Settings are in `home.rs`. Each
+//! returns a typed result (`ipc.rs`); none ever returns the API key.
 
-use crate::ipc::{
-    events, AppInfo, BarStatus, CmdError, CmdResult, KeyCheck, KeyState, TypingEnd, TypingEnded, TypingResult,
-};
+use crate::ipc::{events, AppInfo, BarStatus, CmdError, CmdResult, KeyCheck, KeyState, TypingResult};
 use crate::state::AppState;
-use crate::windows::{create_region, BAR, REGION};
+use crate::windows::{create_region, REGION};
 use bc_core::secrets;
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -19,6 +18,9 @@ pub fn app_info(app: AppHandle, state: State<'_, AppState>) -> AppInfo {
             "release".into()
         },
         heal_schedule: state.heal_schedule.name(),
+        theme: std::env::var("BRAINCUE_THEME")
+            .ok()
+            .filter(|t| t == "light" || t == "dark"),
     }
 }
 
@@ -52,7 +54,7 @@ pub async fn key_check(app: AppHandle, state: State<'_, AppState>) -> CmdResult<
         secrets::api_key(&store)?
     };
     let Some(key) = key else {
-        return Err(CmdError::App("no key stored".into()));
+        return Err(CmdError::App("No key is stored.".into()));
     };
     let result = state.provider.check_key(&key).await;
     let _ = app.emit(events::KEY_CHECKED, result.clone());
@@ -61,50 +63,22 @@ pub async fn key_check(app: AppHandle, state: State<'_, AppState>) -> CmdResult<
 
 // ---- the live bar --------------------------------------------------------------
 
-fn bar_status(app: &AppHandle, state: &AppState) -> BarStatus {
-    let visible = app
-        .get_webview_window(BAR)
-        .and_then(|w| w.is_visible().ok())
-        .unwrap_or(false);
-    let guard = state.bar.lock().unwrap();
-    let (excluded, heals) = match guard.as_ref() {
-        Some(b) => (
-            bc_stealth::affinity(b.hwnd) == Some(bc_stealth::EXCLUDE),
-            b.healer.heals.load(std::sync::atomic::Ordering::Relaxed) as u32,
-        ),
-        None => (false, 0),
-    };
-    BarStatus {
-        visible,
-        excluded,
-        heals,
-    }
+#[tauri::command]
+pub fn bar_get(app: AppHandle) -> BarStatus {
+    crate::bar::status(&app)
+}
+
+/// Show the bar without taking the focus (loop, flag, then window).
+#[tauri::command]
+pub fn bar_show(app: AppHandle) -> BarStatus {
+    crate::bar::show(&app);
+    crate::bar::status(&app)
 }
 
 #[tauri::command]
-pub fn bar_get(app: AppHandle, state: State<'_, AppState>) -> BarStatus {
-    bar_status(&app, &state)
-}
-
-/// Show the bar without taking the focus (exclusion re-checked first).
-#[tauri::command]
-pub fn bar_show(app: AppHandle, state: State<'_, AppState>) -> BarStatus {
-    if let Some(b) = state.bar.lock().unwrap().as_ref() {
-        bc_stealth::show(b.hwnd);
-    }
-    let s = bar_status(&app, &state);
-    let _ = app.emit(events::BAR_STATE, s.clone());
-    s
-}
-
-#[tauri::command]
-pub fn bar_hide(app: AppHandle, state: State<'_, AppState>) -> BarStatus {
-    if let Some(b) = state.bar.lock().unwrap().as_ref() {
-        bc_stealth::hide(b.hwnd);
-    }
-    let s = bar_status(&app, &state);
-    let _ = app.emit(events::BAR_STATE, s.clone());
-    s
+pub fn bar_hide(app: AppHandle) -> BarStatus {
+    crate::bar::hide(&app);
+    crate::bar::status(&app)
 }
 
 /// Typing mode on: take the focus on purpose (the user clicked Ask).
@@ -125,30 +99,10 @@ pub fn typing_begin(state: State<'_, AppState>) -> TypingResult {
     }
 }
 
-/// Typing mode off (Enter / Esc): focus back to the exact previous window.
+/// Typing mode off (Enter / Esc): focus back to the previous window.
 #[tauri::command]
-pub fn typing_end(app: AppHandle, state: State<'_, AppState>) -> TypingResult {
-    let Some(raw) = state.bar.lock().unwrap().as_ref().map(|b| b.hwnd) else {
-        return TypingResult {
-            on: false,
-            focus_ok: false,
-            ms: 0.0,
-        };
-    };
-    let o = bc_stealth::typing::end(raw);
-    if o.ok {
-        let _ = app.emit(
-            events::TYPING_ENDED,
-            TypingEnded {
-                by: TypingEnd::GaveBack,
-            },
-        );
-    }
-    TypingResult {
-        on: false,
-        focus_ok: o.foreground_ok,
-        ms: o.ms,
-    }
+pub fn typing_end(app: AppHandle) -> TypingResult {
+    crate::bar::typing_end(&app)
 }
 
 // ---- the region selector (M6) ------------------------------------------------------

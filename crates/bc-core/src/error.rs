@@ -10,6 +10,11 @@ pub enum CoreError {
     Secret(String),
     #[error("network: {0}")]
     Network(String),
+    /// A value the user can fix; the message is shown as is.
+    #[error("{0}")]
+    Invalid(String),
+    #[error("{0} not found")]
+    NotFound(&'static str),
     #[error("{0} is not built yet (stub)")]
     NotBuilt(&'static str),
 }

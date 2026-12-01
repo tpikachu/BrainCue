@@ -11,4 +11,8 @@ excluded: boolean,
 /**
  * Times the heal loop restored the flag since start.
  */
-heals: number, };
+heals: number, 
+/**
+ * The heal loop is running (only while the bar is visible).
+ */
+healing: boolean, };

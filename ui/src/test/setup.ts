@@ -13,3 +13,5 @@ afterEach(async () => {
   clearMocks();
 });
 globalThis.fetch = (() => Promise.reject(new Error('network is off in UI tests'))) as typeof fetch;
+// jsdom has no layout; drops are routed by elementFromPoint (stubbed per test).
+if (!document.elementFromPoint) document.elementFromPoint = () => null;

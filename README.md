@@ -5,7 +5,7 @@ An interview and meeting copilot for Windows. It listens to the call on your mac
 > **Status: in development, not released.** This branch line (`v3/*`) is a full rebuild in Tauri. The released app is **BrainCue 2.x**, on `master`.
 >
 > - **Plan, milestones, decisions:** `docs/v3/`.
-> - **Current milestone:** M1, the skeleton. Most features are stubs.
+> - **Current milestone:** M2: first run, Home, profiles, documents, the setup sheet and Settings. Audio, speech, detection and answers are still stubs.
 
 ## What v3 will be
 
@@ -19,7 +19,7 @@ An interview and meeting copilot for Windows. It listens to the call on your mac
 | Path | What it is |
 | --- | --- |
 | `app/` | The Tauri 2 shell: the three windows (main, live bar, region selector) and the typed command and event surface |
-| `crates/bc-core/` | The core, with no Tauri dependency. Built: store (SQLite + migrations), secrets (DPAPI), provider (OpenAI client), metrics. Stubbed: audio, stt, detect, answer, docs. |
+| `crates/bc-core/` | The core, with no Tauri dependency. Built: store (SQLite + migrations), secrets (DPAPI), provider (OpenAI client), metrics, profiles, documents (PDF/DOCX/TXT parsing with limits), sessions, settings. Stubbed: audio, stt, detect, answer. |
 | `crates/bc-stealth/` | The live bar's stealth: hidden from capture, kept so, no taskbar or Alt-Tab, never activated by accident, typing mode. Windows only. |
 | `ui/` | React and TypeScript (Vite), one page per window. The IPC types are generated from Rust (`ui/src/ipc/generated`). |
 | `spikes/` | Throwaway experiments, kept as evidence (M0: `spikes/stealth/`). |

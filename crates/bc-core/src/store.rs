@@ -13,7 +13,10 @@ use std::path::Path;
 /// The schema, in order. M1 creates every table the plan names; later
 /// milestones add columns through new migrations.
 fn migrations() -> Migrations<'static> {
-    Migrations::new(vec![M::up(include_str!("../migrations/0001_init.sql"))])
+    Migrations::new(vec![
+        M::up(include_str!("../migrations/0001_init.sql")),
+        M::up(include_str!("../migrations/0002_home.sql")),
+    ])
 }
 
 pub struct Store {
@@ -107,7 +110,7 @@ mod tests {
     #[test]
     fn migrates_to_the_latest_schema_with_every_planned_table() {
         let s = Store::memory().unwrap();
-        assert_eq!(s.schema_version().unwrap(), 1);
+        assert_eq!(s.schema_version().unwrap(), 2);
         let t = s.tables().unwrap();
         for name in [
             "answers",
@@ -135,7 +138,7 @@ mod tests {
         }
         let s = Store::open(&path).unwrap();
         assert_eq!(s.get_setting("answer_length").unwrap().as_deref(), Some("short"));
-        assert_eq!(s.schema_version().unwrap(), 1);
+        assert_eq!(s.schema_version().unwrap(), 2);
         drop(s);
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -1,69 +1,94 @@
-import { describe, expect, it } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+// First run (offline: fake core, no network).
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { mockIPC } from '@tauri-apps/api/mocks';
-import { App, describeCheck } from './App';
+import { fakeCore } from '../test/fakeCore';
+import { dropFiles, resetFiles, willPick } from '../test/filesMock';
+import { App } from './App';
+
+vi.mock('./files', () => import('../test/filesMock'));
 
 const FAKE = 'sk-test-not-a-real-key';
 
-function mockCore(check: unknown = { kind: 'valid', models: 42 }) {
-  const calls: { cmd: string; args: unknown }[] = [];
-  let stored = false;
-  mockIPC(
-    (cmd, args) => {
-      calls.push({ cmd, args });
-      switch (cmd) {
-        case 'app_info':
-          return { version: '0.1.0', build: 'debug', heal_schedule: 'timer-period' };
-        case 'key_state':
-          return stored ? 'stored' : 'missing';
-        case 'key_save':
-          stored = true;
-          return 'stored';
-        case 'key_check':
-          return check;
-        case 'bar_get':
-          return { visible: false, excluded: true, heals: 0 };
-        default:
-          return null;
-      }
-    },
-    { shouldMockEvents: true },
-  );
-  return calls;
-}
+beforeEach(() => {
+  resetFiles();
+  window.history.replaceState(null, '', '#');
+});
 
-describe('main window (offline: mocked core, no network)', () => {
-  it('saves the key, clears it from the page, and shows the check result', async () => {
-    const calls = mockCore();
+describe('first run', () => {
+  it('is one screen: name, optional résumé, key; Continue checks the key and lands on Home', async () => {
+    const core = fakeCore();
     render(<App />);
-    await screen.findByText('No key stored');
-    const input = screen.getByLabelText('API key');
-    await userEvent.type(input, `${FAKE}{Enter}`);
-    await screen.findByText('Key works (42 models available)');
-    expect(screen.getByTestId('key-state')).toHaveTextContent('Key stored');
-    expect(input).toHaveValue('');
-    // The key went out exactly once (to be stored) and is never read back.
-    const save = calls.filter((c) => c.cmd === 'key_save');
-    expect(save).toHaveLength(1);
-    expect(save[0].args).toMatchObject({ key: FAKE });
-    expect(calls.map((c) => c.cmd)).toContain('key_check');
+    const name = await screen.findByLabelText('Your name');
+    expect(name).toHaveFocus();
+    await userEvent.type(name, 'Alex Morgan');
+    willPick('C:\\cv\\Alex Morgan cv.pdf');
+    await userEvent.click(screen.getByRole('button', { name: 'Add a résumé' }));
+    expect(screen.getByRole('button', { name: /Résumé: Alex Morgan cv\.pdf/ })).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('OpenAI API key'), FAKE);
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByRole('heading', { name: 'Start a session' });
+    expect(core.last('first_run')).toEqual({ name: 'Alex Morgan', key: FAKE, resume: 'C:\\cv\\Alex Morgan cv.pdf', skipCheck: false });
+    expect(await screen.findByText('Alex Morgan cv')).toBeInTheDocument();
+    expect(screen.getByText('Default résumé')).toBeInTheDocument();
     expect(document.body.innerHTML).not.toContain(FAKE);
   });
 
-  it('says plainly when the key is rejected or the provider is unreachable', async () => {
-    expect(describeCheck({ kind: 'invalid' })).toBe('OpenAI rejected this key');
-    expect(describeCheck({ kind: 'unreachable', reason: 'could not connect' })).toBe('Couldn’t reach OpenAI (could not connect)');
-    expect(describeCheck({ kind: 'unexpected', status: 500 })).toBe('Unexpected answer from OpenAI (HTTP 500)');
-    mockCore({ kind: 'invalid' });
+  it('a rejected key says why and keeps what was typed; nothing is saved', async () => {
+    const core = fakeCore({ check: { kind: 'invalid' } });
     render(<App />);
-    await userEvent.type(await screen.findByLabelText('API key'), `${FAKE}{Enter}`);
-    await screen.findByText('OpenAI rejected this key');
+    await userEvent.type(await screen.findByLabelText('Your name'), 'Alex');
+    await userEvent.type(screen.getByLabelText('OpenAI API key'), FAKE);
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('OpenAI rejected this key');
+    expect(screen.getByLabelText('Your name')).toHaveValue('Alex');
+    expect(screen.getByLabelText('OpenAI API key')).toHaveValue(FAKE);
+    expect(core.state.profiles).toHaveLength(0);
+    expect(core.state.key).toBe('missing');
   });
 
-  it('shows the bar state the core reports', async () => {
-    mockCore();
+  it('offline: says it couldn’t reach OpenAI and offers to continue without checking', async () => {
+    const core = fakeCore({ check: { kind: 'unreachable', reason: 'could not connect' } });
     render(<App />);
-    await waitFor(() => expect(screen.getByTestId('bar-state')).toHaveTextContent('Hidden · hidden from screen share · 0 heals'));
+    await userEvent.type(await screen.findByLabelText('Your name'), 'Alex');
+    await userEvent.type(screen.getByLabelText('OpenAI API key'), FAKE);
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t reach OpenAI (could not connect)');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue without checking' }));
+    await screen.findByRole('heading', { name: 'Start a session' });
+    expect(core.last('first_run')).toMatchObject({ skipCheck: true });
+  });
+
+  it('asks for the name and the key before calling the core', async () => {
+    const core = fakeCore();
+    render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter your name.');
+    await userEvent.type(screen.getByLabelText('Your name'), 'Alex');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Paste your OpenAI API key.');
+    expect(core.names()).not.toContain('first_run');
+  });
+
+  it('a résumé can be dropped anywhere on the window; a wrong type says so', async () => {
+    fakeCore();
+    render(<App />);
+    await screen.findByLabelText('Your name');
+    act(() => dropFiles(['C:\\x\\photo.png']));
+    expect(await screen.findByRole('alert')).toHaveTextContent('photo.png isn’t a PDF, DOCX or TXT file.');
+    act(() => dropFiles(['C:\\x\\cv.docx']));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Résumé: cv\.docx/ })).toBeInTheDocument());
+  });
+
+  it('a résumé that can’t be read doesn’t block setup', async () => {
+    fakeCore({ failing: { 'C:\\scan.pdf': 'scan.pdf has no text to read — it looks like a scanned image.' } });
+    render(<App />);
+    await userEvent.type(await screen.findByLabelText('Your name'), 'Alex');
+    act(() => dropFiles(['C:\\scan.pdf']));
+    await userEvent.type(screen.getByLabelText('OpenAI API key'), FAKE);
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('looks like a scanned image. You’re set up anyway');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByRole('heading', { name: 'Start a session' });
   });
 });
