@@ -6,128 +6,120 @@ Two engineer sessions work in parallel, on separate branches and worktrees. Neit
 
 | Session | Assignment | Branch | Worktree | Hand-back |
 | --- | --- | --- | --- | --- |
-| Braincue - Engineer 2 | M2: first run, Home, profiles, documents, setup sheet and Settings | `v3/m2-home` | `bc-v3-m2` | `docs/v3/results/M2.md` |
-| Braincue - Engineer 1 | S1, the speech-model spike; then M3 (audio and speech in the app) | `v3/s1-speech` | `bc-v3-s1` | `docs/v3/results/S1.md` |
+| Braincue - Engineer 2 | M5: the answer engine and speed | `v3/m5-answer` | `bc-v3-m5` | `docs/v3/results/M5.md` |
+| Braincue - Engineer 1 | S1, the speech-model spike; then M3 (audio and speech in the app), then M4 (question detection) | `v3/s1-speech` | `bc-v3-s1` | `docs/v3/results/S1.md` |
+
+**Why this order:** the answer engine doesn't need audio. It can be built and tested offline on text, with simulated providers. The speech chain (S1 → M3 → M4) stays with the session that already knows it. The two meet at one seam, the question events (see "The seam with M4" below).
 
 **Done:**
 - M0 was accepted as a conditional go ([reviews/M0.md](reviews/M0.md)).
-- M1 was accepted locally ([reviews/M1.md](reviews/M1.md)). It merges into `v3/main` once its loopback fix is in.
+- M1 was accepted locally and merged (`a3baade`, [reviews/M1.md](reviews/M1.md)).
+- M2 was accepted and merged (`f6b3dd1`, [reviews/M2.md](reviews/M2.md)).
 
-Branches start from `v3/main`. Worktrees go next to the main folder (`C:\Users\Dev\Desktop\Braincue\`). Never switch branches in the shared main folder `BrainCue`; other sessions use it.
+Branches start from `v3/main`. Worktrees go next to the main folder (`C:\Users\Dev\Desktop\Braincue\`). Never switch branches in the shared main folder `BrainCue`; other sessions use it. Remove worktrees you no longer need (`bc-v3-m1`, `bc-v3-m2`) once their branches are merged.
 
 **Disk:**
-- C: is the only SSD and nearly full; another project is using the space.
+- C: is the only SSD and nearly full (about 9 GB free); another project is using the space.
 - Put `CARGO_TARGET_DIR` and caches on D:. Stop if C: drops below 5 GB.
 
 ---
 
-## M2 — first run, Home, profiles, documents, setup sheet and Settings
+## M5 — the answer engine and speed
 
 **Read first:**
-- PLAN §3 (product scope) and §6 M2;
-- [reviews/M1.md](reviews/M1.md) §3;
-- the design: [design/](design/) `Main.dc.html` (first run), `Home.dc.html`, `Setup.dc.html` and `Settings.dc.html`. The canvas these files come from is at https://claude.ai/artifact/71kW7FGaSBZheBujkZ5ZXF.
+- PLAN §4 (speed: the metric, the targets, the three layers) and §6 M5;
+- [reviews/M2.md](reviews/M2.md) §2 and §3;
+- from 2.x, for ideas, not code:
+  - `docs/23-INTERVIEW-COPILOT.md` §2 (scheduling), §3 (continuity), §4 (grounding), §5 (model selection), §8 and §10 (evidence and its honesty rules);
+  - the 2.x code at `fe5d3ab`, read with `git show fe5d3ab:<path>`: `src/main/services/openai/answer.ts`, `questions.ts`, `src/main/services/rag/`, and the provider transport;
+  - commits `8406cde` and `2b5bfbe` (on `master`'s history), for what a request's timing record must hold, failures included.
 
-  The layout, wording and order of things on screen follow the design. Where it is silent, choose and say so.
+**Branch:** `v3/m5-answer`, from `v3/main` at `f6b3dd1` or later.
 
-**Branch:**
-- `v3/m2-home`, from `v3/main` once M1 has merged.
-- Until then, start from the M1 fix commit on `v3/m1-skeleton`; the PM merges exactly that commit.
-
-**Added to M2's scope (PM decision 17):**
-- **The setup sheet's form.** PLAN gave it no milestone, and Home's Start leads straight into it.
-- **Two items carried from M1:** the heal loop runs only while the bar is visible, and typing hands the focus back to our own main window.
+**No paid calls in M5.** Everything runs against simulated providers and the loopback stub. If you want a small real-provider smoke test, propose it with hard caps (requests, tokens, dollars) in your hand-back. The PM takes it to the user.
 
 ### What to build
 
-1. **First run (one screen):**
-   - name, résumé (optional, drop or browse) and the OpenAI key;
-   - the key is checked when the user continues (the stub in tests);
-   - a failed check says why, in plain words, and keeps what was typed.
-2. **Home:**
-   - **Profiles** list, with New profile, rename and delete (delete asks to confirm).
-   - **The Start card** with the session-type picker:
-     - Interview: Live, Mock practice, Live coding;
-     - Other: Meeting, Online assessment.
+1. **The provider client** (`provider`):
+   - streaming answers from OpenAI;
+   - a pooled, kept-alive HTTP/2 connection, and a warm-up when the other side starts speaking;
+   - a timing record for every request, failures included: connect, first byte, first token, first sentence, end, and how it ended (done, cancelled, failed and why). No text in the record.
+   - Choose the endpoint (Responses or Chat Completions) and justify it in one line.
+2. **Prompts** (`answer`):
+   - a prompt style per scenario (the eight on the sheet), plus Custom prompt;
+   - response length, answer structure and language from Settings;
+   - grounding from the session's selected documents and its job description only;
+   - the live-coding and screenshot prompts are M6. Leave a clear seam for them.
+3. **Grounding** (`docs`):
+   - a local index of each profile's documents, built when a document is added. Nothing about the documents leaves the machine until a chunk is used in an answer.
+   - Choose the method (for example BM25, or a small local embedding model) and justify it, with its build and query time.
+   - **Sources are shown under each answer:** the document name, and the passage it used.
+4. **The three layers** from PLAN §4, in this order:
+   1. **Prepared answers.**
+      - About 30 likeliest questions and their answers, from the scenario, the selected documents and the job description.
+      - The setup sheet shows progress ("18 of 30 ready"). The user can start before it finishes, and generation carries on during the session.
+      - **Never pay twice for the same inputs:** key a prepared set by its inputs (profile, scenario, job description, documents, settings that change answers). An unchanged sheet reuses its set.
+      - **Propose when generation starts** (sheet opened, or Start pressed) and the token cap per set, and say what each costs. Generation never starts without a key, and stops when the sheet is left without starting.
+      - Prepared answers are stored with the session.
+   2. **Early match.**
+      - Match the question **locally** against the prepared questions, from its opening words, while it is still being asked.
+      - Show a confident match at once. A later, clearly different question replaces it; it never opens a second card.
+      - **A wrong match shown is worse than a slow answer.** Measure on a fixture set: the match rate, the wrong-match rate, and how many words it takes. Propose the confidence threshold from that.
+      - Each match check must take under 10 ms on CPU.
+   3. **Speculative request.**
+      - When nothing matches, the request starts as soon as detection says it's a question and its intent is clear.
+      - If the final question differs materially, cancel and replace it.
+      - Count every speculative and every cancelled request, with its tokens.
+5. **The latency record** (`metrics`): per question, the PLAN §4 metric (end of question → first sentence painted), the path (prepared, early match, speculative or fresh), and the provider timing. No text. Report the hit rate next to every median.
+6. **A minimal answer display in the bar,** enough to paint the first sentence and time it. The real answer card is M6; keep this one small and replaceable.
+7. **The offline benchmark:**
+   - scripted interviews as timed text (question events), simulated providers with set latency distributions, and the real pipeline in between;
+   - it reports all three paths, cancellations and stale-answer checks.
+   - **It is a check of the plumbing and is never quoted as speed.** Say so at the top of its output.
 
-     Mock practice is shown but disabled with "coming later" until M7.
-   - **The profile's documents:**
-     - drag and drop **anywhere on the window**, plus browse;
-     - PDF, DOCX and TXT parsed to text;
-     - rename and remove.
-   - **Recent sessions,** with Resume. The list and an empty state only; Resume works in M7.
-3. **Setup sheet, one per type, prefilled from the last session of that type:**
-   - **Interview:**
-     - Quick setup or Custom prompt;
-     - Scenario: General, Software engineering, System design, Product or project manager, Consultant, Cyber security, Data science, Cloud engineering;
-     - company and position;
-     - job description, pasted or dropped;
-     - which of the profile's documents this session uses, or upload another.
-   - **Meeting:** title (optional) and documents.
-   - **Live coding:** language and documents (optional).
-   - **Online assessment:** language.
-   - **Placeholders only:**
-     - the audio rows with level meters (M3);
-     - prepared-answer progress (M5).
-   - **Start:**
-     - creates the session record with its settings;
-     - shows the live bar with its idle state;
-     - End session (in the bar, for now) returns to Home.
-4. **Settings (one page):**
-   - the AI key (replace, check, **Clear key**) and the answer model;
-   - response length (Short, Default, Detailed);
-   - answer structure (Paragraphs, Bullet points);
-   - screenshot and coding replies (Quality, Faster);
-   - language;
-   - shortcuts: shown and editable, and saved. Registering them globally is M6.
+### The seam with M4 (Engineer 1)
 
-   Every setting is stored, read back on restart, and covered by a test.
-5. **Documents' limits:**
-   - parsing runs off the UI thread, with size and time limits (propose them, for example 20 MB and 10 s);
-   - a file that fails or is too big gets one plain sentence, never a crash or a hang;
-   - a scanned PDF with no text says so.
+M4's detection produces question events; M5 consumes them. **Define the event type in `bc-core`** and feed M5 from scripted text until M4 exists. At minimum, an event carries:
+- the source (interviewer or you);
+- the text so far, and whether it's interim or final;
+- whether it's a question, whether it's complete, and the detector's confidence;
+- the time the words were spoken (from the audio clock) and the time the event was emitted.
 
-   Name the parsing crates and give a one-line reason for each. Stored text is per profile, and nothing leaves the machine.
-6. **Carried from M1:**
-   - **Heal loop only while the bar is visible.**
-     - Order on show: start the loop, check and restore the flag, then show.
-     - Stop the loop only after the bar is hidden.
-     - The self-test covers a first show and a show after a period with the loop stopped.
-   - **Typing with our own main window in front:** give the focus back through `set_focus()` when the previous window is ours. Add a test.
+Write the type and a one-paragraph contract in `docs/v3/results/M5.md`, and tell the PM as soon as it's stable. The PM passes it to Engineer 1.
 
-### Speed and click counts (tested)
+### Carried over from M2 ([reviews/M2.md](reviews/M2.md) §3)
 
-Write a UI test that counts clicks and asserts both targets:
+- **The parse child:** cap its memory with a Windows job object, and return the result over a pipe instead of a temporary file.
+- **Inter:** bundle a Latin-subset `woff2` with its OFL licence file, served from the app. The CSP stays as it is.
+- **The scenario descriptions:** write all eight with the prompt copy.
 
-| Path | Target |
-| --- | --- |
-| **Returning user:** Home → live bar, with the setup prefilled | **2 clicks** (Start on Home, then Start on the sheet) |
-| **New user:** launch → live bar | **4 clicks or fewer**, plus typing the name and pasting the key. The résumé and company fields are optional. |
+### Checkpoint before the end
 
-Report both counts.
+**Send the PM the prompt-copy draft as soon as it exists:** every scenario's prompt, Custom prompt's frame, the eight one-line descriptions on the sheet, and the length and structure variants. Carry on building while it's reviewed; the copy can change without changing the engine.
 
-### Evidence
+### Accept when (PLAN §6 M5)
 
-- **Screenshots:** each screen on screen 2, light and dark, saved as small PNGs in `docs/v3/results/M2/`. This is our own UI, so committing them is fine.
-- **Tests:**
-  - offline UI tests for every screen;
-  - Rust tests for profiles, documents, sessions and settings in the store;
-  - parsing tests on small fixture files you make yourself (no third-party documents).
-- **The installer:** installs, runs first run with the stub key, and uninstalls, on screen 2.
+- Offline, all three paths work and cancel correctly, and **a stale answer is never shown**: tested, including a matched answer replaced by a different final question, and a speculative request cancelled mid-stream.
+- The latency record attributes every answer to its path.
+- Every new setting and stored record is covered by a test, and the UI tests stay offline.
+- The local CI is green.
 
 ### Hand-back
 
-Write `docs/v3/results/M2.md`, committed on `v3/m2-home`. Include:
-- what was built, against the design, with every deviation named;
-- the click counts;
-- the parsing limits and crates;
+Write `docs/v3/results/M5.md`, committed on `v3/m5-answer`. Include:
+- what was built, with every choice of crate, method and endpoint and its one-line reason;
+- the question-event contract;
+- the early-match measurements and the proposed threshold;
+- the prepared-answer trigger and token cap, with what each costs;
+- the offline benchmark's output, labelled as plumbing;
 - the test output;
-- what wasn't tested.
+- what wasn't tested;
+- an optional real-provider smoke test proposal, with hard caps.
 
 Then stop for review.
 
 **Limits:**
-- No paid calls; the real-key check stays a user step.
+- No paid calls.
 - No real microphone.
 - GUI only on screen 2.
 - Don't push.
@@ -161,3 +153,9 @@ Then stop for review.
 - **Hand back:** `docs/v3/results/S1.md`, committed on `v3/s1-speech`: the comparison table, the chosen model and configuration and why, the machine (CPU, GPU, RAM, driver), what was observed vs inferred, and what wasn't tested. Note which runs overlapped heavy work from the M0 session (screen recording), and re-run the final latency table when the machine is otherwise idle. Then stop for review.
 - **Later, not now:** M3 also asks for one real recording from the user, played back with consent. Ask the PM before then; don't request it in S1.
 - **Limits:** no paid calls, no real microphone, no capture of the user's calls, no windows on screen 1. Don't push.
+
+### Notes for M3, from the M2 review
+
+- **The audio seam:** `ui/src/main/Audio.tsx`. `AudioCard` draws whatever `AudioState` it's given (a status, and per source the device and a 0–1 level). The sheet passes `placeholderAudio(kind)` today; M3 replaces that one call. `bc-core::audio` keeps its M1 trait.
+- **Settings → Speech recognition** offers "On this device" and "Cloud". Say in S1 or M3 whether a cloud path exists in 3.0. If it doesn't, the row goes.
+- **M4's question events** are defined by M5 in `bc-core` (see the M5 section). The PM passes the contract on once it's stable.

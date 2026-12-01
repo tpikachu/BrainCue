@@ -66,6 +66,13 @@ Kept by the product manager. Append only: a decision that changes gets a new ent
     - **Click targets for M2:** a returning user reaches the live bar in 2 clicks; a new user in 4 or fewer, plus typing a name and pasting a key.
     - **Reassignment:** Engineer 1 moves from S1 straight into M3, since it already knows the speech stack. This replaces the earlier plan of S1 → M2.
 
+18. **M2 is accepted and merged; M5 goes to Engineer 2** (PM, 2026-11-30). The review is in `reviews/M2.md`.
+    - **The typing hand-back doesn't use `set_focus()`.** It lost the focus within 20 ms, as measured. Instead: same-thread activation, plus a guard that hands back any activation the bar gets outside typing mode. The guard acts only on windows on the bar's own thread, so call apps are never touched.
+    - **First run still leads to Home,** as designed (4 clicks for a new user, within the target).
+    - **Inter is bundled** (a Latin subset, with its OFL licence), because the design uses it.
+    - **Next assignments:** Engineer 2 builds M5, the answer engine, offline on text with simulated providers. Engineer 1 keeps the speech chain: S1 → M3 → M4. M5 defines the question-event type that M4 will produce.
+    - **M5 has no paid calls.** A real-provider smoke test is proposed with hard caps and goes to the user.
+
 ## Design references
 
 - **The user's references** are screenshots of another product (LockedIn AI): its settings panel, session-type menu, live menu, interview setup and live screen.
