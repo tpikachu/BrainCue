@@ -1340,6 +1340,113 @@ mod tests {
         assert!(latency(&out).is_empty());
     }
 
+    /// The real Responses client (not the simulator) against a local SSE stub,
+    /// through the engine: the card shows the streamed answer with its cited
+    /// source, and the latency record carries the client's timing.
+    #[tokio::test]
+    async fn the_real_client_answers_through_the_engine() {
+        use crate::docs::{parse_bytes, DocKind};
+        use crate::provider::stream::OpenAiStream;
+        use wiremock::matchers::{method, path};
+        use wiremock::{Mock, MockServer, ResponseTemplate};
+        let server = MockServer::start().await;
+        let deltas = [
+            "I moved the ledger ",
+            "with dual writes.
+",
+            "- One flag rolled it back [P].",
+        ];
+        let mut body = String::new();
+        for d in deltas {
+            body.push_str(&format!(
+                "data: {}
+
+",
+                serde_json::json!({"type": "response.output_text.delta", "delta": d})
+            ));
+        }
+        body.push_str("data: {\"type\":\"response.completed\",\"response\":{\"usage\":{\"input_tokens\":900,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":20}}}
+
+");
+        Mock::given(method("POST"))
+            .and(path("/v1/responses"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .insert_header("content-type", "text/event-stream")
+                    .set_body_string(body),
+            )
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/v1/models"))
+            .respond_with(ResponseTemplate::new(200))
+            .mount(&server)
+            .await;
+        let store = Store::memory().unwrap();
+        let p = crate::profiles::create(&store, "Alex").unwrap();
+        let notes = crate::documents::add(
+            &store,
+            p.id,
+            "Project notes",
+            &parse_bytes(
+                DocKind::Txt,
+                b"The ledger cut-over used dual writes and a single rollback flag.",
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        let g = Arc::new(Grounding::build(&store, p.id, &[notes.id], "").unwrap());
+        let clock = SessionClock::start();
+        let client = Arc::new(OpenAiStream::new(&server.uri(), "sk-test".into(), clock).unwrap());
+        let (tx, mut rx, _h) = Engine::spawn(
+            EngineConfig {
+                auto_paint_ms: Some(1.0),
+                ..EngineConfig::default()
+            },
+            ctx(),
+            g,
+            client,
+            clock,
+        );
+        tx.send(Input::Event(ev(
+            1,
+            "How did you roll back the ledger cut-over?",
+            true,
+            true,
+            0,
+        )))
+        .await
+        .unwrap();
+        let mut last = None;
+        let mut rec = None;
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+        while rec.is_none() && tokio::time::Instant::now() < deadline {
+            if let Ok(Some(o)) = tokio::time::timeout(Duration::from_millis(200), rx.recv()).await {
+                match o {
+                    Output::Card(c) => last = Some(c),
+                    Output::Latency(l) => rec = Some(l),
+                    Output::Request(_) => {}
+                }
+            }
+        }
+        let c = last.unwrap();
+        assert_eq!(c.view.first_line, "I moved the ledger with dual writes.");
+        assert_eq!(c.view.points, vec!["One flag rolled it back."]);
+        // One short document is all in the fixed prefix (ABOUT), so it's
+        // cited [P], not repeated as a numbered source.
+        assert_eq!(c.sources.len(), 1);
+        assert_eq!(c.sources[0].mark, "[P]");
+        assert_eq!(c.sources[0].name, "Project notes");
+        let r = rec.unwrap();
+        assert_eq!(r.path, AnswerPath::Fresh);
+        assert_eq!(r.detail["provider_input_tokens"], 900.0);
+        assert!(r.detail.contains_key("provider_headers_ms") && r.detail.contains_key("provider_first_token_ms"));
+        assert!(
+            r.detail.contains_key("provider_connect_ms"),
+            "a new connection was timed"
+        );
+    }
+
     #[test]
     fn similarity_and_technical_split() {
         assert!(
