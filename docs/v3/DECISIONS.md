@@ -79,6 +79,13 @@ Kept by the product manager. Append only: a decision that changes gets a new ent
     - **The smoke test:** the PM recommends that the user approve the capped real-provider run (45 requests, $0.05 hard stop). M6 first builds the development-only request cap that enforces it.
     - **Shared machine rules:** builds on D:, memory in use under about 38 GB (the pagefile is on C:), and quiet windows for Engineer 1's timing runs. C: fell to about 2 GB when three model processes and a stray C: build ran together.
 
+20. **ml-320 is the provisional speech setup; the compute limit stays at 0.5** (PM, 2026-11-30, from S1's clean window).
+    - **The result:** on the clean run, ml-320 (multilingual Nemotron, 320 ms chunks) passes word latency (p50 586 ms against 600, and 590 ms at the worst repeat), the final (about 280 ms faster than 2.x) and memory (0.89 GB) on every repeat. It misses compute by 2% (0.511 against 0.5, two streams on 4 threads).
+    - **The limit isn't raised to fit a result.** It's headroom for the call app on a laptop. 0.511 on this desktop is a provisional pass. The reference laptop decides, and it will probably be slower.
+    - **Latency is re-measured at 4 threads,** so the configuration that ships has both latency and compute measured at the same settings.
+    - **M3 plans an automatic choice:** ml-320 by default, falling back to ml-560 when a short compute check on the user's machine exceeds the limit.
+    - **No English 320 ms export now.** It's raised only if accuracy shows the English model is meaningfully better.
+
 ## Design references
 
 - **The user's references** are screenshots of another product (LockedIn AI): its settings panel, session-type menu, live menu, interview setup and live screen.
