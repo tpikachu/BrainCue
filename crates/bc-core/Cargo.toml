@@ -13,7 +13,13 @@ thiserror.workspace = true
 tracing.workspace = true
 rusqlite = { version = "0.43", features = ["bundled"] }
 rusqlite_migration = "2.9"
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "http2"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "http2", "stream"] }
+tokio = { version = "1", features = ["rt", "sync", "time", "macros"] }
+tokio-util = "0.7"
+tower-layer = "0.3"
+tower-service = "0.3"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+sha2 = "0.10"
 ts-rs = "12"
 pdf-extract = "0.12"
 lopdf = "0.42"
@@ -24,5 +30,5 @@ quick-xml = "0.37"
 windows.workspace = true
 
 [dev-dependencies]
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "test-util"] }
 wiremock = "0.6"

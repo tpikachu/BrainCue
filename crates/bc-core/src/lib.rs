@@ -12,6 +12,7 @@
 
 pub mod answer;
 pub mod audio;
+pub mod clock;
 pub mod detect;
 pub mod docs;
 pub mod documents;

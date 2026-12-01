@@ -17,6 +17,17 @@ const ALL: [(Scenario, &str); 8] = [
     (Scenario::CloudEngineering, "Cloud engineering"),
 ];
 
+/// What the local excerpts look like for the made-up user (built from the
+/// session's documents by the grounding module; no model call).
+const SUMMARY: &str = "Alex Morgan — Senior Backend Engineer, 8 years.
+- Acme Pay (2021–now): led the ledger move from MySQL to Postgres with zero downtime; owns the settlement service in Go.
+- Northwind (2017–2021): built the order pipeline on Kafka; cut p99 latency from 900 ms to 180 ms.
+- Skills: Go, Postgres, Kafka, Kubernetes, AWS. Mentors two engineers.";
+const REQUIREMENTS: &str = "- Own payments services in Go and Postgres at about 40k requests per second.
+- On-call for the ledger; design for correctness and idempotency.
+- 5+ years of backend experience; distributed systems; AWS.
+- Work closely with product on the roadmap.";
+
 fn ctx(kind: SessionKind, mode: SetupMode, custom: &str) -> SessionContext {
     SessionContext {
         name: "Alex Morgan".into(),
@@ -26,6 +37,13 @@ fn ctx(kind: SessionKind, mode: SetupMode, custom: &str) -> SessionContext {
         custom_prompt: custom.into(),
         company: "Acme".into(),
         position: "Backend Engineer".into(),
+        meeting_title: if kind == SessionKind::Meeting {
+            "Payments roadmap review".into()
+        } else {
+            String::new()
+        },
+        profile_summary: SUMMARY.into(),
+        role_requirements: REQUIREMENTS.into(),
         settings: Settings::default(),
     }
 }
@@ -57,7 +75,7 @@ fn main() {
     println!("## 3. The scenario styles\n");
     for (s, name) in ALL {
         println!("### {name}\n");
-        block(prompts::scenario_style(s));
+        block(&prompts::scenario_style_for(s, "Alex Morgan"));
     }
 
     println!("## 4. Custom prompt's frame (replaces the style)\n");
@@ -94,9 +112,18 @@ fn main() {
     println!("\nLanguage adds one line: `LANGUAGE: write the answer in <Settings language>.`; the role adds `ROLE: <position> at <company>.`\n");
 
     println!("## 7. A complete interview system prompt (Software engineering, Short, Bullets, English)\n");
+    let tokens = bc_core::provider::llm::estimate_tokens(&full);
+    println!(
+        "It ends with two background blocks taken from the session's selected documents: ABOUT, and THE ROLE. They're local excerpts, not model output, and are never repeated in the per-question sources. A fact from them is cited [P] or [J].\n\nThis example's prefix is about **{tokens} tokens** (estimated at four characters a token). OpenAI caches a prefix of 1,024 visible input tokens or more on GPT-5.6 and later (developers.openai.com/api/docs/guides/prompt-caching). {} Nothing is padded to reach the threshold.\n",
+        if tokens >= 1024 {
+            "So it is cached from the second question on."
+        } else {
+            "That's below the threshold, so this example would NOT be cached. Longer documents fill the background blocks up to their size budgets, which brings a typical session over 1,024 (results/M5.md has the measured figure)."
+        }
+    );
     block(&full);
 
-    println!("## 8. The meeting frame (meetings have no scenario)\n");
+    println!("## 8. The meeting frame (meetings have no scenario or role; the title, when there is one, is sent as MEETING:)\n");
     block(&ctx(SessionKind::Meeting, SetupMode::Quick, "").system_prompt());
 
     println!("## 9. The per-question user prompt\n");
@@ -117,7 +144,7 @@ fn main() {
 
     println!("## 10. Prepared answers\n");
     println!(
-        "**Step 1, the likeliest questions** (one request; cap {} output tokens for 30):\n",
+        "**Step 1, the likeliest questions** (one request; cap {} output tokens for 30). The user prompt carries the scenario's style block and the background, not the sheet description:\n",
         prompts::prepared_questions_max_tokens(30)
     );
     let (sys, user) = prompts::prepared_questions_prompt(
