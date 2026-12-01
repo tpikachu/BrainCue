@@ -6,92 +6,132 @@ Two engineer sessions work in parallel, on separate branches and worktrees. Neit
 
 | Session | Assignment | Branch | Worktree | Hand-back |
 | --- | --- | --- | --- | --- |
-| Braincue - Engineer 2 | M1, the skeleton and foundations | `v3/m1-skeleton` | `bc-v3-m1` | `docs/v3/results/M1.md` |
-| Braincue - Engineer 1 | S1, the speech-model spike (the measurement half of M3) | `v3/s1-speech` | `bc-v3-s1` | `docs/v3/results/S1.md` |
+| Braincue - Engineer 2 | M2: first run, Home, profiles, documents, setup sheet and Settings | `v3/m2-home` | `bc-v3-m2` | `docs/v3/results/M2.md` |
+| Braincue - Engineer 1 | S1, the speech-model spike; then M3 (audio and speech in the app) | `v3/s1-speech` | `bc-v3-s1` | `docs/v3/results/S1.md` |
 
-**Done:** M0 is accepted as a conditional go and merged (see [reviews/M0.md](reviews/M0.md)).
+**Done:**
+- M0 was accepted as a conditional go ([reviews/M0.md](reviews/M0.md)).
+- M1 was accepted locally ([reviews/M1.md](reviews/M1.md)). It merges into `v3/main` once its loopback fix is in.
 
 Branches start from `v3/main`. Worktrees go next to the main folder (`C:\Users\Dev\Desktop\Braincue\`). Never switch branches in the shared main folder `BrainCue`; other sessions use it.
 
-**Disk:** C: is nearly full (about 7 GB free), and the space is being used by another project. Put build output (`CARGO_TARGET_DIR`, caches) and any large files on D: or E:. Check which of them is an SSD first; E: is a hard drive. Stop if C: drops below 5 GB.
+**Disk:**
+- C: is the only SSD and nearly full; another project is using the space.
+- Put `CARGO_TARGET_DIR` and caches on D:. Stop if C: drops below 5 GB.
 
 ---
 
-## M1 — the skeleton and foundations
+## M2 — first run, Home, profiles, documents, setup sheet and Settings
 
-**Read first:** PLAN §5 (architecture) and §6 M1, [reviews/M0.md](reviews/M0.md), and decisions 14 and 15 in [DECISIONS.md](DECISIONS.md).
+**Read first:**
+- PLAN §3 (product scope) and §6 M2;
+- [reviews/M1.md](reviews/M1.md) §3;
+- the design: [design/](design/) `Main.dc.html` (first run), `Home.dc.html`, `Setup.dc.html` and `Settings.dc.html`. The canvas these files come from is at https://claude.ai/artifact/71kW7FGaSBZheBujkZ5ZXF.
 
-**Branch:** `v3/m1-skeleton`, from `v3/main` at the M0 merge (`ac59c48`) or later.
+  The layout, wording and order of things on screen follow the design. Where it is silent, choose and say so.
 
-**At risk:** M0's go is conditional on user checks that haven't run yet. If one of them shows the bar, the PM stops M1. Build M1 so the stealth module stays separate from the rest.
+**Branch:**
+- `v3/m2-home`, from `v3/main` once M1 has merged.
+- Until then, start from the M1 fix commit on `v3/m1-skeleton`; the PM merges exactly that commit.
 
-### The repository root
+**Added to M2's scope (PM decision 17):**
+- **The setup sheet's form.** PLAN gave it no milestone, and Home's Start leads straight into it.
+- **Two items carried from M1:** the heal loop runs only while the bar is visible, and typing hands the focus back to our own main window.
 
-The v3 app goes at the root and replaces the 2.x Electron app there. 2.x stays on `master` and in history.
+### What to build
 
-- **Remove:** the 2.x app and its build configuration (`src/`, `e2e/`, `drizzle/`, `resources/`, `scripts/`, `media-src/`, the Electron, Vite, Tailwind, Playwright and Vitest configs, and the 2.x `package.json` and lockfile).
-- **Keep:**
-  - `docs/`: the 2.x docs are still the reference for ideas, and `docs/v3/` is the PM's record;
-  - `spikes/`;
-  - `changelog/`, as 2.x history (v3's release notes are decided at M8);
-  - `LICENSE` and the community files.
-- **Rewrite for v3:** `README.md` and `CLAUDE.md` (with `AGENTS.md`, if you add it), so that a session opened on `v3/main` isn't told the 2.x architecture.
-- **Workflows:**
-  - replace `ci.yml` with the v3 CI;
-  - remove `release.yml` until M8, so that a tag on a v3 commit can't publish anything;
-  - check the triggers of `pages.yml` and `auto-merge.yml`, and leave them alone unless they would break on this branch.
-- **Propose the folder layout** in `results/M1.md`, and list every top-level path you removed.
+1. **First run (one screen):**
+   - name, résumé (optional, drop or browse) and the OpenAI key;
+   - the key is checked when the user continues (the stub in tests);
+   - a failed check says why, in plain words, and keeps what was typed.
+2. **Home:**
+   - **Profiles** list, with New profile, rename and delete (delete asks to confirm).
+   - **The Start card** with the session-type picker:
+     - Interview: Live, Mock practice, Live coding;
+     - Other: Meeting, Online assessment.
 
-### What to build (PLAN §6 M1)
+     Mock practice is shown but disabled with "coming later" until M7.
+   - **The profile's documents:**
+     - drag and drop **anywhere on the window**, plus browse;
+     - PDF, DOCX and TXT parsed to text;
+     - rename and remove.
+   - **Recent sessions,** with Resume. The list and an empty state only; Resume works in M7.
+3. **Setup sheet, one per type, prefilled from the last session of that type:**
+   - **Interview:**
+     - Quick setup or Custom prompt;
+     - Scenario: General, Software engineering, System design, Product or project manager, Consultant, Cyber security, Data science, Cloud engineering;
+     - company and position;
+     - job description, pasted or dropped;
+     - which of the profile's documents this session uses, or upload another.
+   - **Meeting:** title (optional) and documents.
+   - **Live coding:** language and documents (optional).
+   - **Online assessment:** language.
+   - **Placeholders only:**
+     - the audio rows with level meters (M3);
+     - prepared-answer progress (M5).
+   - **Start:**
+     - creates the session record with its settings;
+     - shows the live bar with its idle state;
+     - End session (in the bar, for now) returns to Home.
+4. **Settings (one page):**
+   - the AI key (replace, check, **Clear key**) and the answer model;
+   - response length (Short, Default, Detailed);
+   - answer structure (Paragraphs, Bullet points);
+   - screenshot and coding replies (Quality, Faster);
+   - language;
+   - shortcuts: shown and editable, and saved. Registering them globally is M6.
 
-- **The project:**
-  - a Tauri 2 project with the Rust core modules from PLAN §5, stubbed: `stealth`, `audio`, `stt`, `detect`, `answer`, `provider`, `docs`, `store`, `secrets`, `metrics`;
-  - a React and TypeScript UI with the three windows (main, live bar, region selector);
-  - typed commands and events between the UI and the core;
-  - the SQLite schema with migrations.
-- **The `stealth` module, from M0, without the experiments:**
-  - capture exclusion before the first show;
-  - the heal loop always on;
-  - a tool window with `WS_EX_NOACTIVATE`;
-  - show and move with `SWP_NOACTIVATE`;
-  - the bar's own WebView2 data folder;
-  - typing mode, including its end when the user clicks away;
-  - HTML controls only, and the default context menu off in the bar.
+   Every setting is stored, read back on restart, and covered by a test.
+5. **Documents' limits:**
+   - parsing runs off the UI thread, with size and time limits (propose them, for example 20 MB and 10 s);
+   - a file that fails or is too big gets one plain sentence, never a crash or a hang;
+   - a scanned PDF with no text says so.
 
-  Drop the hooks, the composition host and the focus experiments.
-- **The heal loop's cost:** measure idle CPU and timer wake-ups with the bar shown, with and without `timeBeginPeriod(1)`. Propose a cheaper schedule only if heal p95 stays under about 5 ms; otherwise keep it as it is.
-- **Secrets:** the API key is stored with DPAPI or Credential Manager and never reaches the UI. Check it with the free OpenAI models call.
-  - Tests use a local stub, never the real API.
-  - Never read the 2.x app's stored key.
-  - The check with the user's real key is a user step at acceptance. Write the steps.
-- **Quality gates:**
-  - CI on Windows: Rust fmt and clippy, unit tests, UI typecheck and tests, and a production build;
-  - an unsigned NSIS installer, built locally.
-  - Pushing needs the user's approval, which the PM is asking for. Until then, run the same CI commands locally and report their output; don't push.
-- **Offline test harness:** it drives the UI with no provider and no real network (2.x's offline guard). The live bar's M0 behaviour gets at least one automated check: the flag is set before the first show, and showing the bar doesn't change the foreground window.
-- **Install, launch, store and check a key, uninstall:** test this on this machine, on screen 2.
-  - Report the install location, size and what uninstall leaves behind.
-  - Use a fake key against the stub, plus the user step for the real one.
-- **Merge note:** S1 (Engineer 1) adds only `spikes/speech/` and `docs/v3/results/S1.md`. Don't touch those paths, so the two branches merge cleanly.
+   Name the parsing crates and give a one-line reason for each. Stored text is per profile, and nothing leaves the machine.
+6. **Carried from M1:**
+   - **Heal loop only while the bar is visible.**
+     - Order on show: start the loop, check and restore the flag, then show.
+     - Stop the loop only after the bar is hidden.
+     - The self-test covers a first show and a show after a period with the loop stopped.
+   - **Typing with our own main window in front:** give the focus back through `set_focus()` when the previous window is ours. Add a test.
+
+### Speed and click counts (tested)
+
+Write a UI test that counts clicks and asserts both targets:
+
+| Path | Target |
+| --- | --- |
+| **Returning user:** Home → live bar, with the setup prefilled | **2 clicks** (Start on Home, then Start on the sheet) |
+| **New user:** launch → live bar | **4 clicks or fewer**, plus typing the name and pasting the key. The résumé and company fields are optional. |
+
+Report both counts.
+
+### Evidence
+
+- **Screenshots:** each screen on screen 2, light and dark, saved as small PNGs in `docs/v3/results/M2/`. This is our own UI, so committing them is fine.
+- **Tests:**
+  - offline UI tests for every screen;
+  - Rust tests for profiles, documents, sessions and settings in the store;
+  - parsing tests on small fixture files you make yourself (no third-party documents).
+- **The installer:** installs, runs first run with the stub key, and uninstalls, on screen 2.
 
 ### Hand-back
 
-Write `docs/v3/results/M1.md`, committed on `v3/m1-skeleton`. Include:
-- the layout and what was removed;
-- the crates and libraries chosen, each with a one-line reason;
-- the CI commands and their output;
-- the installer size, install and uninstall results;
-- the heal-loop cost;
-- what's stubbed;
+Write `docs/v3/results/M2.md`, committed on `v3/m2-home`. Include:
+- what was built, against the design, with every deviation named;
+- the click counts;
+- the parsing limits and crates;
+- the test output;
 - what wasn't tested.
 
 Then stop for review.
 
 **Limits:**
-- No paid calls; the free models call happens only in the user's step.
-- No real microphone, and no capture of the user's calls.
+- No paid calls; the real-key check stays a user step.
+- No real microphone.
 - GUI only on screen 2.
 - Don't push.
+- Leave `spikes/speech/` and `docs/v3/results/S1.md` alone.
 - Commit as `tpikachu <46133358+tpikachu@users.noreply.github.com>` with the `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` footer.
 
 ---

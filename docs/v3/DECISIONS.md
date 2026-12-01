@@ -58,6 +58,14 @@ Kept by the product manager. Append only: a decision that changes gets a new ent
     - The go is withdrawn if a user check shows the bar. DeskIn, Zoom, Meet in Chrome, Snipping Tool and Print Screen, and Alt-Tab and the taskbar must pass before M1 is accepted. Teams, Meet in Edge, display sleep and wake, and IME must pass before M6.
     - M1 goes to Engineer 2; Engineer 1 stays on S1.
 
+17. **M1 is accepted locally; M2 goes to Engineer 2, and M3 to Engineer 1 after S1** (PM, 2026-11-30). The review is in `reviews/M1.md`.
+    - M1 merges after one fix: the test-only provider override must also reject loopback-looking userinfo (`http://localhost:80@evil.example`).
+    - Its final acceptance waits for the user's real-key check, CI on GitHub (after a push is approved) and the M0 user checks.
+    - **The heal loop runs only while the bar is visible:** start it, restore the flag, then show. This saves laptop power between sessions. The default schedule stays `timer-period`.
+    - **M2 also builds the setup sheet's form,** which PLAN had left without a milestone. Its audio meters come in M3 and the prepared-answer progress in M5.
+    - **Click targets for M2:** a returning user reaches the live bar in 2 clicks; a new user in 4 or fewer, plus typing a name and pasting a key.
+    - **Reassignment:** Engineer 1 moves from S1 straight into M3, since it already knows the speech stack. This replaces the earlier plan of S1 → M2.
+
 ## Design references
 
 - **The user's references** are screenshots of another product (LockedIn AI): its settings panel, session-type menu, live menu, interview setup and live screen.
