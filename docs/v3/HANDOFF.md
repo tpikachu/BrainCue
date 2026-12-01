@@ -2,43 +2,97 @@
 
 Written for: the engineer sessions. From the product manager, 2026-11-30.
 
-Two engineer sessions work in parallel, on separate branches and worktrees. Neither touches the other's branch, `spikes/` folder or worktree. **Read [PLAN.md](PLAN.md) in full first.** The working rules are in §7.
+Two engineer sessions work in parallel, on separate branches and worktrees. Neither touches the other's branch or worktree. **Read [PLAN.md](PLAN.md) in full first.** The working rules are in §7.
 
 | Session | Assignment | Branch | Worktree | Hand-back |
 | --- | --- | --- | --- | --- |
-| Braincue - Engineer 2 | M0, the stealth spike | `v3/m0-stealth` | `bc-v3-m0` | `docs/v3/results/M0.md` |
+| Braincue - Engineer 2 | M1, the skeleton and foundations | `v3/m1-skeleton` | `bc-v3-m1` | `docs/v3/results/M1.md` |
 | Braincue - Engineer 1 | S1, the speech-model spike (the measurement half of M3) | `v3/s1-speech` | `bc-v3-s1` | `docs/v3/results/S1.md` |
 
-Both branches start from `v3/main`. Worktrees go next to the main folder (`C:\Users\Dev\Desktop\Braincue\`). Never switch branches in the shared main folder `BrainCue`; other sessions use it.
+**Done:** M0 is accepted as a conditional go and merged (see [reviews/M0.md](reviews/M0.md)).
+
+Branches start from `v3/main`. Worktrees go next to the main folder (`C:\Users\Dev\Desktop\Braincue\`). Never switch branches in the shared main folder `BrainCue`; other sessions use it.
+
+**Disk:** C: is nearly full (about 7 GB free), and the space is being used by another project. Put build output (`CARGO_TARGET_DIR`, caches) and any large files on D: or E:. Check which of them is an SSD first; E: is a hard drive. Stop if C: drops below 5 GB.
 
 ---
 
-## M0 — the stealth spike
+## M1 — the skeleton and foundations
 
-- **Branch:** `v3/m0-stealth`, from `v3/main`. Build only under `spikes/stealth/`, and touch no 2.x app code.
-- **Build:** the smallest Tauri 2 app on Windows, with one live-bar window showing static text. It must be:
-  - always on top, transparent and frameless;
-  - excluded from screen capture, with the flag re-applied quickly if a remote-desktop tool strips it (the 2.x lesson);
-  - absent from the taskbar and Alt-Tab;
-  - never taking focus.
-- **Window variants** (added after the plan was approved): per-pixel transparent, whole-window opacity (the live menu's Transparency slider), and fully opaque. Report which stay hidden on every capture path. If only opaque holds, the design changes to an opaque bar.
-- **Lifecycle:** check that hiding survives show and hide, moving, resizing (the answer drop-down grows the window), and display sleep and wake.
-- **Interaction and drag** (the user, 2026-11-30): the bar must stay hidden while it is used, not only while it sits still.
-  - **Real controls in the bar:** a native `<select>` dropdown, a custom HTML dropdown menu, a tooltip (`title`), a right-click context menu, and a text input with its caret and IME. WebView2 can draw some of these (the native select list, the context menu, tooltips) as **separate pop-up windows** that the capture flag on the bar doesn't cover. Find each one's window, check it in every capture path, and say how it is hidden or replaced (for example, a custom HTML menu instead of a native one, or the default context menu turned off).
-  - **Clicks:** clicking a control or opening a dropdown must not take focus from the call window. Record the foreground window before and after.
-  - **Drag:** a real mouse drag by the bar's drag area, slow and fast, with a dropdown open during the drag.
-  - **Stress:** rapid moves, at least 60 per second for 60 s, mixed with resizes and show/hide, plus a fast drag by real mouse input. Check every frame for a single leaked frame, including during the move itself.
-  - Report each case per window variant and capture path. A leak of even one frame is a fail.
-- **Test:**
-  - Zoom, Google Meet (in Chrome and in Edge) and Teams, each sharing the whole screen and a single window;
-  - OBS, display capture and window capture;
-  - the Snipping Tool and Print Screen;
-  - DeskIn.
+**Read first:** PLAN §5 (architecture) and §6 M1, [reviews/M0.md](reviews/M0.md), and decisions 14 and 15 in [DECISIONS.md](DECISIONS.md).
 
-  Record at least 2 minutes per tool and check frame by frame, on the second monitor. Also report the process list, memory, installer size and focus behaviour.
-- **Steps that need a signed-in app or a second device:** write exact steps and ask the user to run them. Never guess a result.
-- **Hand back:** `docs/v3/results/M0.md`, committed on `v3/m0-stealth`, with a clear go or no-go. Recordings stay local, never committed. If stealth fails anywhere Electron 2.x passed, stop and report.
-- **Limits:** no paid calls, no real microphone, and no recording of the user's real calls. Don't push.
+**Branch:** `v3/m1-skeleton`, from `v3/main` at the M0 merge (`ac59c48`) or later.
+
+**At risk:** M0's go is conditional on user checks that haven't run yet. If one of them shows the bar, the PM stops M1. Build M1 so the stealth module stays separate from the rest.
+
+### The repository root
+
+The v3 app goes at the root and replaces the 2.x Electron app there. 2.x stays on `master` and in history.
+
+- **Remove:** the 2.x app and its build configuration (`src/`, `e2e/`, `drizzle/`, `resources/`, `scripts/`, `media-src/`, the Electron, Vite, Tailwind, Playwright and Vitest configs, and the 2.x `package.json` and lockfile).
+- **Keep:**
+  - `docs/`: the 2.x docs are still the reference for ideas, and `docs/v3/` is the PM's record;
+  - `spikes/`;
+  - `changelog/`, as 2.x history (v3's release notes are decided at M8);
+  - `LICENSE` and the community files.
+- **Rewrite for v3:** `README.md` and `CLAUDE.md` (with `AGENTS.md`, if you add it), so that a session opened on `v3/main` isn't told the 2.x architecture.
+- **Workflows:**
+  - replace `ci.yml` with the v3 CI;
+  - remove `release.yml` until M8, so that a tag on a v3 commit can't publish anything;
+  - check the triggers of `pages.yml` and `auto-merge.yml`, and leave them alone unless they would break on this branch.
+- **Propose the folder layout** in `results/M1.md`, and list every top-level path you removed.
+
+### What to build (PLAN §6 M1)
+
+- **The project:**
+  - a Tauri 2 project with the Rust core modules from PLAN §5, stubbed: `stealth`, `audio`, `stt`, `detect`, `answer`, `provider`, `docs`, `store`, `secrets`, `metrics`;
+  - a React and TypeScript UI with the three windows (main, live bar, region selector);
+  - typed commands and events between the UI and the core;
+  - the SQLite schema with migrations.
+- **The `stealth` module, from M0, without the experiments:**
+  - capture exclusion before the first show;
+  - the heal loop always on;
+  - a tool window with `WS_EX_NOACTIVATE`;
+  - show and move with `SWP_NOACTIVATE`;
+  - the bar's own WebView2 data folder;
+  - typing mode, including its end when the user clicks away;
+  - HTML controls only, and the default context menu off in the bar.
+
+  Drop the hooks, the composition host and the focus experiments.
+- **The heal loop's cost:** measure idle CPU and timer wake-ups with the bar shown, with and without `timeBeginPeriod(1)`. Propose a cheaper schedule only if heal p95 stays under about 5 ms; otherwise keep it as it is.
+- **Secrets:** the API key is stored with DPAPI or Credential Manager and never reaches the UI. Check it with the free OpenAI models call.
+  - Tests use a local stub, never the real API.
+  - Never read the 2.x app's stored key.
+  - The check with the user's real key is a user step at acceptance. Write the steps.
+- **Quality gates:**
+  - CI on Windows: Rust fmt and clippy, unit tests, UI typecheck and tests, and a production build;
+  - an unsigned NSIS installer, built locally.
+  - Pushing needs the user's approval, which the PM is asking for. Until then, run the same CI commands locally and report their output; don't push.
+- **Offline test harness:** it drives the UI with no provider and no real network (2.x's offline guard). The live bar's M0 behaviour gets at least one automated check: the flag is set before the first show, and showing the bar doesn't change the foreground window.
+- **Install, launch, store and check a key, uninstall:** test this on this machine, on screen 2.
+  - Report the install location, size and what uninstall leaves behind.
+  - Use a fake key against the stub, plus the user step for the real one.
+- **Merge note:** S1 (Engineer 1) adds only `spikes/speech/` and `docs/v3/results/S1.md`. Don't touch those paths, so the two branches merge cleanly.
+
+### Hand-back
+
+Write `docs/v3/results/M1.md`, committed on `v3/m1-skeleton`. Include:
+- the layout and what was removed;
+- the crates and libraries chosen, each with a one-line reason;
+- the CI commands and their output;
+- the installer size, install and uninstall results;
+- the heal-loop cost;
+- what's stubbed;
+- what wasn't tested.
+
+Then stop for review.
+
+**Limits:**
+- No paid calls; the free models call happens only in the user's step.
+- No real microphone, and no capture of the user's calls.
+- GUI only on screen 2.
+- Don't push.
+- Commit as `tpikachu <46133358+tpikachu@users.noreply.github.com>` with the `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` footer.
 
 ---
 

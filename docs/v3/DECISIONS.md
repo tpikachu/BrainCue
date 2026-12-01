@@ -53,6 +53,11 @@ Kept by the product manager. Append only: a decision that changes gets a new ent
     - **Kept from 14:** the live bar uses HTML controls and turns off the context menu, and typing in Ask takes focus on purpose and gives it back (measured: about 3–11 ms to take focus, about 7–8 ms to give it back).
     - **Open:** a bar click can activate the bar when BrainCue's own main window is in front, because both share one WebView2 process. M0 tests giving the bar its own WebView2 data folder, and reports the memory cost.
 
+16. **M0 is accepted as a conditional GO, and M1 starts** (PM, 2026-11-30). The review is in `reviews/M0.md`.
+    - Every automated capture path showed 0 frames of the bar, across all three looks, with churn, stress and real input. The PM checked the raw evidence.
+    - The go is withdrawn if a user check shows the bar. DeskIn, Zoom, Meet in Chrome, Snipping Tool and Print Screen, and Alt-Tab and the taskbar must pass before M1 is accepted. Teams, Meet in Edge, display sleep and wake, and IME must pass before M6.
+    - M1 goes to Engineer 2; Engineer 1 stays on S1.
+
 ## Design references
 
 - **The user's references** are screenshots of another product (LockedIn AI): its settings panel, session-type menu, live menu, interview setup and live screen.
