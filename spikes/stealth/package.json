@@ -1,0 +1,14 @@
+{
+  "name": "bc-stealth-spike",
+  "private": true,
+  "version": "0.0.0",
+  "description": "BrainCue 3 M0 stealth spike (Tauri 2). Not part of the 2.x app.",
+  "scripts": {
+    "tauri": "tauri",
+    "build": "tauri build",
+    "build:exe": "tauri build --no-bundle"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

@@ -1,0 +1,33 @@
+[package]
+name = "bc-stealth-probe"
+version = "0.0.0"
+description = "Separate-process oracle for the M0 spike: real capture affinity, visibility, styles and foreground"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "bc-stealth-probe"
+path = "src/main.rs"
+
+[[bin]]
+name = "bc-stealth-driver"
+path = "src/bin/driver.rs"
+
+[dependencies]
+serde_json = "1"
+
+[dependencies.windows]
+version = "0.61"
+features = [
+  "Win32_Foundation",
+  "Win32_Media",
+  "Win32_System_Threading",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_UI_Input_KeyboardAndMouse",
+]
+
+[profile.release]
+opt-level = 2

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BrainCue M0 stealth spike</title>
+<style>
+  /* Marker: pure magenta (#ff00ff). The frame check counts magenta-like
+     pixels, so nothing else on monitor 2 may be saturated magenta. The call
+     stand-in uses greys (plus one cyan proof block, away from the bars). */
+  :root { --marker: #ff00ff; }
+  html, body { margin: 0; height: 100%; overflow: hidden; font: 600 15px/1.3 "Segoe UI", system-ui, sans-serif; }
+  body.v-transparent { background: transparent; }
+  body.v-opaque, body.v-alpha { background: #121218; }
+  .wrap { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; gap: 8px; }
+  body.v-transparent .wrap { padding: 6px 10px 14px; } /* room for the soft shadow */
+
+  .bar {
+    flex: 0 0 auto; height: 40px; display: flex; align-items: center; gap: 12px;
+    color: #f2f2f5; padding-right: 14px; overflow: hidden; white-space: nowrap;
+  }
+  body.v-transparent .bar, body.v-transparent .answer, body.v-transparent .ibar, body.v-transparent .menu {
+    border-radius: 14px; background: rgba(18, 18, 24, 0.72);
+  }
+  body.v-transparent .bar, body.v-transparent .ibar { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
+  .marker { flex: 0 0 auto; width: 96px; height: 100%; background: var(--marker); }
+  body.v-transparent .marker { border-radius: 14px 0 0 14px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #d8d8de; }
+  .timer { color: #b9b9c2; font-variant-numeric: tabular-nums; }
+  .answer { flex: 1 1 auto; display: flex; gap: 12px; overflow: hidden; color: #e8e8ee; min-height: 0; }
+  .answer .marker { height: auto; }
+  .answer p { margin: 12px 14px 0 0; font-weight: 500; }
+
+  /* Interactive bar (M0 "interaction and drag"): fixed positions, so the
+     input driver knows where each control is (client coordinates). */
+  .ibar { position: absolute; left: 4px; top: 4px; width: 548px; height: 48px; }
+  .drag { position: absolute; left: 8px; top: 8px; width: 96px; height: 40px; background: var(--marker); cursor: move; }
+  .ctl { position: absolute; top: 14px; height: 28px; box-sizing: border-box; font: 500 13px "Segoe UI", sans-serif; }
+  #sel { left: 116px; width: 120px; }
+  #sel option { background: #ff00ff; color: #000; }
+  #dd { left: 246px; width: 90px; background: #2a2a33; color: #eee; border: 1px solid #555; border-radius: 6px; }
+  #tip { left: 346px; width: 70px; color: #ddd; line-height: 28px; text-align: center; border: 1px dashed #666; }
+  #ask { left: 426px; width: 120px; background: #1c1c22; color: #fff; border: 1px solid #555; border-radius: 6px; padding: 0 6px; }
+  .menu { position: absolute; left: 246px; top: 56px; width: 200px; display: none; padding: 6px; box-sizing: border-box; }
+  .menu.open { display: block; }
+  body.v-opaque .menu, body.v-alpha .menu { background: #1d1d25; }
+  .menu div { height: 28px; margin: 4px 0; background: var(--marker); color: #000; padding-left: 8px; line-height: 28px; }
+  #state { position: absolute; left: 12px; top: 64px; color: #9a9aa6; font: 500 12px "Segoe UI", sans-serif; }
+
+  /* The "call window" stand-in: greys only. Its text sits on the RIGHT (x >= 3000 on
+     screen 2), so the area beside the protected bars stays plain: anything
+     bright there can only be a leaked pop-up (tooltip, menu, list). */
+  body.stage { background: #2a2d33; color: #9aa0a8; }
+  body.stage .wrap { padding: 48px 48px 48px 1080px; gap: 20px;
+    background-image: linear-gradient(#33363d 1px, transparent 1px), linear-gradient(90deg, #33363d 1px, transparent 1px);
+    background-size: 64px 64px; }
+  body.stage h1 { margin: 0; font-size: 26px; color: #b8bcc4; }
+  body.stage p { margin: 0; max-width: 700px; font-weight: 400; font-size: 15px; }
+  /* Positive control for every capture: pure cyan, only ever on the stand-in. */
+  .stage-marker { position: fixed; left: 40px; bottom: 40px; width: 160px; height: 120px; background: #00ffff; }
+  /* Constant motion keeps a screen capture at its full frame rate, so more
+     frames are checked (a still screen only yields frames on change). */
+  .mover { position: fixed; left: 1080px; bottom: 60px; width: 600px; height: 10px; background: #3a3e46; overflow: hidden; }
+  .mover i { position: absolute; top: 0; left: 0; width: 80px; height: 10px; background: #5a5f69; animation: slide 2s linear infinite; }
+  @keyframes slide { from { transform: translateX(0); } to { transform: translateX(520px); } }
+</style>
+</head>
+<body>
+<div class="wrap" id="root"></div>
+<script>
+  const q = new URLSearchParams(location.search);
+  const variant = q.get('variant') || 'transparent';
+  // Controls in user-run sessions carry YELLOW, so a recording whose layout we
+  // don't know can still tell a protected bar (magenta) from a control.
+  if (q.get('marker') === 'yellow') document.documentElement.style.setProperty('--marker', '#ffff00');
+  const label = q.get('label') || 'bar';
+  const root = document.getElementById('root');
+  if (q.get('stage') === '1') {
+    document.body.className = 'stage';
+    root.innerHTML = '<h1>Call window stand-in</h1>' +
+      '<p>An ordinary window standing in for the call (Zoom, Meet, Teams). It should keep keyboard focus while the live bar is shown, hidden, moved, resized, clicked and dragged.</p>' +
+      '<p id="t"></p><div class="mover"><i></i></div><div class="stage-marker"></div>';
+    const t = document.getElementById('t');
+    const s = Date.now();
+    setInterval(() => { t.textContent = 'Running ' + Math.round((Date.now() - s) / 1000) + ' s — focus: ' + (document.hasFocus() ? 'here' : 'elsewhere'); }, 500);
+  } else if (q.get('interactive') === '1') {
+    document.body.className = 'v-' + variant;
+    root.innerHTML =
+      '<div class="ibar"></div>' +
+      '<div class="drag" data-tauri-drag-region></div>' +
+      '<select id="sel" class="ctl"><option>Default</option><option>Short</option><option>Detailed</option><option>Bullets</option></select>' +
+      '<button id="dd" class="ctl">Length ▾</button>' +
+      '<span id="tip" class="ctl" title="Tooltip from the title attribute">hover</span>' +
+      '<input id="ask" class="ctl" placeholder="Ask…">' +
+      '<div class="menu" id="menu"><div>Short</div><div>Default</div><div>Detailed</div></div>' +
+      '<div id="state"></div>';
+    const menu = document.getElementById('menu');
+    document.getElementById('dd').addEventListener('click', () => menu.classList.toggle('open'));
+    // With the mouse hook (--fix hook) a press over the bar never reaches the
+    // web view; the app replays it here instead (client pixels).
+    let hookClicks = 0;
+    const tauri = window.__TAURI_INTERNALS__;
+    window.__bcPointer = async (x, y, phase) => {
+      if (phase !== 'up') return;
+      const el = document.elementFromPoint(x, y);
+      hookClicks++;
+      if (!el) return;
+      if (el.tagName === 'INPUT') {
+        // Ask typing mode: take the focus on purpose, then type.
+        if (tauri) await tauri.invoke('ask_focus');
+        el.focus();
+      } else el.click();
+    };
+    if (tauri) {
+      const askEl = document.getElementById('ask');
+      // The hook lets a click on Ask through; the field takes focus natively.
+      askEl.addEventListener('focus', () => tauri.invoke('ask_focus'));
+      askEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === 'Escape') {
+          tauri.invoke('ask_done', { key: e.key, text: askEl.value });
+          askEl.blur();
+        }
+      });
+    }
+    if (q.get('ctx') === 'off') document.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Composition host (compose/): typing mode and the IPC round trip.
+    const host = window.chrome && window.chrome.webview;
+    if (q.get('host') === 'compose' && host) {
+      const ask = document.getElementById('ask');
+      // A click on Ask takes the focus ON PURPOSE; the host grants it.
+      ask.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        host.postMessage({ type: 'ask-focus' });
+      });
+      ask.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === 'Escape') {
+          host.postMessage({ type: 'ask-done', key: e.key, text: ask.value });
+          ask.blur();
+        }
+      });
+      const waiting = new Map();
+      host.addEventListener('message', (e) => {
+        const m = e.data;
+        if (m.type === 'focus-granted') ask.focus();
+        if (m.type === 'pong' && waiting.has(m.id)) waiting.get(m.id)(performance.now() - m.t);
+      });
+      // Page -> host -> page round trip, 300 times, one after another.
+      window.addEventListener('load', async () => {
+        await new Promise((r) => setTimeout(r, 800));
+        const rtts = [];
+        for (let i = 0; i < 300; i++) {
+          rtts.push(await new Promise((res) => {
+            waiting.set(i, res);
+            host.postMessage({ type: 'ping', id: i, t: performance.now() });
+          }));
+        }
+        rtts.sort((a, b) => a - b);
+        const pick = (p) => rtts[Math.round((rtts.length - 1) * p)];
+        host.postMessage({ type: 'rtt', n: rtts.length, p50_ms: pick(0.5), p95_ms: pick(0.95), max_ms: rtts[rtts.length - 1], min_ms: rtts[0] });
+      });
+    }
+    const st = document.getElementById('state');
+    setInterval(() => {
+      st.textContent = 'focus: ' + (document.hasFocus() ? 'bar' : 'elsewhere') + ', active element: ' + (document.activeElement && document.activeElement.id || 'none') +
+        ', input: "' + document.getElementById('ask').value + '", menu: ' + (menu.classList.contains('open') ? 'open' : 'closed') + ', replayed clicks: ' + hookClicks;    }, 200);
+  } else {
+    document.body.className = 'v-' + variant;
+    root.innerHTML =
+      '<div class="bar"><div class="marker"></div><div class="dot"></div>' +
+      '<span>BrainCue live bar — static text (' + label + ', ' + variant + (q.get('protect') === '0' ? ', CONTROL' : '') + ')</span>' +
+      '<span class="timer" id="t">00:00</span></div>' +
+      '<div class="answer"><div class="marker"></div><p>The answer drops down here when the bar grows.</p></div>';
+    const t = document.getElementById('t');
+    const s = Date.now();
+    setInterval(() => {
+      const n = Math.round((Date.now() - s) / 1000);
+      t.textContent = String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+    }, 1000);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "about": "Drags before typing mode; typing mode ended with Enter; typing mode ended by clicking the call; drags after each.",
+  "steps": [
+    { "op": "find", "title": "BC-SPIKE call window", "as": "stage" },
+    { "op": "find", "title": "BC-SPIKE I-", "as": "bar" },
+    { "op": "click", "target": "stage", "dx": 900, "dy": 820 },
+    { "op": "wait", "ms": 400 },
+    { "op": "drag", "target": "bar", "dx": 40, "dy": 20, "by_x": 300, "by_y": 150, "ms": 1500, "steps": 90 },
+    { "op": "drag", "target": "bar", "dx": 40, "dy": 20, "by_x": 300, "by_y": 150, "ms": 250, "steps": 25 },
+    { "op": "snap", "label": "after drags, before typing" },
+    { "op": "click", "target": "bar", "dx": 486, "dy": 28, "settle_ms": 300 },
+    { "op": "type", "text": "hi" },
+    { "op": "key", "vk": 13, "settle_ms": 300 },
+    { "op": "snap", "label": "after Enter" },
+    { "op": "drag", "target": "bar", "dx": 40, "dy": 20, "by_x": 300, "by_y": 150, "ms": 1500, "steps": 90 },
+    { "op": "snap", "label": "drag after Enter" },
+    { "op": "click", "target": "bar", "dx": 486, "dy": 28, "settle_ms": 300 },
+    { "op": "type", "text": "yo" },
+    { "op": "click", "target": "stage", "dx": 900, "dy": 820, "settle_ms": 300 },
+    { "op": "snap", "label": "after clicking away from typing" },
+    { "op": "drag", "target": "bar", "dx": 40, "dy": 20, "by_x": 300, "by_y": 150, "ms": 1500, "steps": 90 },
+    { "op": "snap", "label": "drag after clicking away" },
+    { "op": "click", "target": "bar", "dx": 291, "dy": 28, "settle_ms": 300 },
+    { "op": "snap", "label": "dropdown click after typing" }
+  ]
+}

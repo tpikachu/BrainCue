@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>M0 frame export</title></head>
+<body>
+<video id="v" muted playsinline></video>
+<script>
+  // Exports single frames of a recording as PNG (evidence pictures, and to see
+  // where any marker pixels actually are). ?file=/media/…&times=1.5,60,120
+  const q = new URLSearchParams(location.search);
+  const name = q.get('name') || 'frame';
+  const times = (q.get('times') || '1').split(',').map(Number);
+  const v = document.getElementById('v');
+  v.src = q.get('file');
+  v.addEventListener('loadedmetadata', async () => {
+    const c = document.createElement('canvas');
+    c.width = v.videoWidth;
+    c.height = v.videoHeight;
+    const ctx = c.getContext('2d');
+    for (const t of times) {
+      v.currentTime = Math.min(t, v.duration - 0.05);
+      await new Promise((r) => v.addEventListener('seeked', r, { once: true }));
+      ctx.drawImage(v, 0, 0);
+      const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+      await fetch(`/upload/${name}-t${t}.png`, { method: 'POST', body: blob });
+    }
+    await fetch('/log/' + name, { method: 'POST', body: JSON.stringify({ ev: 'done', times, w: v.videoWidth, h: v.videoHeight }) + '\n' });
+  });
+  v.addEventListener('error', () => fetch('/log/' + name, { method: 'POST', body: JSON.stringify({ ev: 'error', code: v.error && v.error.code }) + '\n' }));
+</script>
+</body>
+</html>
