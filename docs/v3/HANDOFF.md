@@ -159,3 +159,11 @@ Then stop for review.
 - **The audio seam:** `ui/src/main/Audio.tsx`. `AudioCard` draws whatever `AudioState` it's given (a status, and per source the device and a 0–1 level). The sheet passes `placeholderAudio(kind)` today; M3 replaces that one call. `bc-core::audio` keeps its M1 trait.
 - **Settings → Speech recognition** offers "On this device" and "Cloud". Say in S1 or M3 whether a cloud path exists in 3.0. If it doesn't, the row goes.
 - **M4's question events** are defined by M5 in `bc-core` (see the M5 section). The PM passes the contract on once it's stable.
+
+### The question-event contract for M4 (stable, from Engineer 2)
+
+M4's detection produces `bc_core::detect::QuestionEvent`. It's defined on `v3/m5-answer` at `c5cf3c0`, and its full contract is the module doc of `crates/bc-core/src/detect.rs`. Read it with `git show c5cf3c0:crates/bc-core/src/detect.rs`; it reaches `v3/main` when M5 merges.
+- **Fields:** `utterance` id, `source` (`them` or `me`), the whole `text` so far, `is_final`, `is_question`, `complete`, `confidence`, and `spoken_start_ms`, `spoken_end_ms` and `emitted_ms` on the session clock (the same clock as `stt::Transcript`).
+- **Rules:** an event every time detection's view of an utterance changes. Exactly one final, which is the last event. Verdicts may flip. `complete` may come before the final, and it triggers the speculative request. Non-questions are still sent. The final's `spoken_end_ms` is the VAD end of speech, where the PLAN §4 metric starts. Only `them` is answered.
+- **Being added (PM, 2026-11-30):** an optional `corrects: Option<u64>`. With it, detection can say a new utterance corrects or continues an earlier question ("sorry, I mean…"), so the engine replaces that answer instead of opening a second card (PLAN §6 M4, ordering).
+- **Fixtures:** the event serialises to JSON, so M4 can record real event streams as fixtures that M5's benchmark replays.
