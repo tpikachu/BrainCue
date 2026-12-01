@@ -93,17 +93,19 @@ impl OpenAi {
     }
 }
 
-/// Only http(s)://127.0.0.1, ://localhost or ://[::1], any port.
+/// Only http(s)://127.0.0.1, ://localhost or ://[::1], any port, and no user
+/// info. Parsed with the same URL parser reqwest uses, so the host checked
+/// here is the host the request goes to (`http://localhost:80@evil.example`
+/// is a request to evil.example). The parser normalizes hosts (lower case,
+/// canonical IPv4, bracketed IPv6), so the comparison is exact.
 pub fn is_loopback(url: &str) -> bool {
-    let Some(rest) = url.strip_prefix("http://").or_else(|| url.strip_prefix("https://")) else {
+    let Ok(u) = reqwest::Url::parse(url) else {
         return false;
     };
-    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
-    let host = match authority.strip_prefix('[') {
-        Some(v6) => v6.split(']').next().unwrap_or(""),
-        None => authority.split(':').next().unwrap_or(""),
-    };
-    matches!(host, "127.0.0.1" | "localhost" | "::1")
+    if !matches!(u.scheme(), "http" | "https") || !u.username().is_empty() || u.password().is_some() {
+        return false;
+    }
+    matches!(u.host_str(), Some("127.0.0.1" | "localhost" | "[::1]"))
 }
 
 fn short(e: &reqwest::Error) -> String {
@@ -183,5 +185,25 @@ mod tests {
         assert!(!is_loopback("http://localhost.evil.example"));
         assert!(!is_loopback("ftp://127.0.0.1"));
         assert!(!is_loopback("127.0.0.1:5000"));
+        // User info: the real host is after the @ (M1 review).
+        assert!(!is_loopback("http://localhost:80@evil.example"));
+        assert!(!is_loopback("http://127.0.0.1@evil.example"));
+        assert!(!is_loopback("http://user:pw@localhost:1"));
+        assert!(!is_loopback("http://:pw@localhost:1"));
+        assert!(!is_loopback("http://[::1]@evil.example"));
+        // Other forms of the same hosts.
+        assert!(!is_loopback("http://0x7f.1@evil.example"));
+        assert!(!is_loopback("http://localhost./"));
+        assert!(is_loopback("https://LOCALHOST:443/v"));
+        // Whatever the guard accepts, the request's URL keeps that host.
+        for ok in [
+            "http://localhost:1#@evil.example",
+            "http://localhost:1?@evil.example",
+            "http://localhost:1\\@evil.example",
+        ] {
+            assert!(is_loopback(ok), "{ok}");
+            let full = reqwest::Url::parse(&format!("{ok}/v1/models")).unwrap();
+            assert_eq!(full.host_str(), Some("localhost"), "{ok}");
+        }
     }
 }
