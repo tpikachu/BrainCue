@@ -299,7 +299,7 @@ fn split_keep(s: &str) -> Vec<String> {
 pub struct Rng(pub u64);
 
 impl Rng {
-    pub fn next(&mut self) -> u64 {
+    pub fn next_u64(&mut self) -> u64 {
         let mut x = self.0;
         x ^= x >> 12;
         x ^= x << 25;
@@ -308,7 +308,7 @@ impl Rng {
         x.wrapping_mul(0x2545_F491_4F6C_DD1D)
     }
     pub fn unit(&mut self) -> f64 {
-        (self.next() >> 11) as f64 / (1u64 << 53) as f64
+        (self.next_u64() >> 11) as f64 / (1u64 << 53) as f64
     }
 }
 
@@ -385,7 +385,7 @@ mod tests {
     fn the_rng_is_repeatable_and_spreads() {
         let mut a = Rng(7);
         let mut b = Rng(7);
-        assert_eq!(a.next(), b.next());
+        assert_eq!(a.next_u64(), b.next_u64());
         let l = Latency {
             median_ms: 1000.0,
             spread: 2.0,
