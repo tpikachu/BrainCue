@@ -46,11 +46,17 @@ if (activity === 'interact') {
   rects[`protected:${variant}`] = { x: INTERACT.x, y: INTERACT.y, w: INTERACT.w + 310, h: INTERACT.h + 160 };
 } else {
   for (const [v, row] of Object.entries(ROWS)) {
-    launchSpike(['--variant', v, '--x', PROTECTED_X, '--y', row.y, '--w', BAR_W, '--h', row.h, '--stress', '90', '--label', `S-${v}`].map(String), join(dir, `app-protected-${v}.jsonl`));
     // Stress moves within (+120, +80) and grows by 200.
     rects[`protected:${v}`] = { x: PROTECTED_X, y: row.y, w: BAR_W + 130, h: row.h + 290 };
   }
 }
+/** The stress bars start only once OBS is recording: with three windows already
+ *  moving 90 times a second, OBS stopped answering during its setup (twice). */
+const startStress = () => {
+  for (const [v, row] of Object.entries(ROWS)) {
+    launchSpike(['--variant', v, '--x', PROTECTED_X, '--y', row.y, '--w', BAR_W, '--h', row.h, '--stress', '90', '--label', `S-${v}`].map(String), join(dir, `app-protected-${v}.jsonl`));
+  }
+};
 // Plain area beside the bars (no stand-in text, no controls, above the taskbar).
 const zones = { 'bright:beside-bars': { x: 1990, y: 0, w: 990, h: 1030 } };
 await sleep(5000);
@@ -103,6 +109,7 @@ for (let i = 0; i < 30 && !recording; i++) {
 }
 if (!recording) throw new Error('OBS did not start recording (see the portable OBS log)');
 const started = Date.now();
+if (activity === 'stress') startStress();
 
 // ---- Activity ----------------------------------------------------------------
 let driverRuns = 0;
@@ -156,8 +163,13 @@ const probe = existsSync(join(dir, 'probe-summary.json')) ? JSON.parse(readFileS
 const stress = activity === 'stress'
   ? Object.fromEntries(Object.keys(ROWS).map((v) => {
       const l = readFileSync(join(dir, `app-protected-${v}.jsonl`), 'utf8').split('\n').filter(Boolean).map((x) => JSON.parse(x)).filter((e) => e.ev === 'stress');
-      const per = l.map((e) => e.moves_last_s);
-      return [v, { seconds: l.length, minMovesPerS: Math.min(...per), medianMovesPerS: per.sort((a, b) => a - b)[per.length >> 1], totalMoves: l.at(-1)?.total, resizes: l.at(-1)?.resizes, hideShows: l.at(-1)?.hide_shows }];
+      const full = l.slice(1, -1); // drop the partial first and last second
+      const per = full.map((e) => e.moves_last_s).sort((a, b) => a - b);
+      const app = full.map((e) => e.applied_last_s ?? 0).sort((a, b) => a - b);
+      return [v, {
+        seconds: full.length, issuedMin: per[0], issuedMedian: per[per.length >> 1], appliedMin: app[0], appliedMedian: app[app.length >> 1],
+        secondsAppliedBelow60: app.filter((x) => x < 60).length, totalMoves: l.at(-1)?.total, resizes: l.at(-1)?.resizes, hideShows: l.at(-1)?.hide_shows,
+      }];
     }))
   : undefined;
 const result = {

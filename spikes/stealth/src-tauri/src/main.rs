@@ -429,6 +429,7 @@ fn stress(raw: isize, c: Cfg, log: mpsc::Sender<Value>) {
     let mut sec = Instant::now();
     let mut next = Instant::now();
     let mut tall = false;
+    let mut applied_before = stealth::focus::WINDOWPOS_CHANGED.load(std::sync::atomic::Ordering::Relaxed);
     loop {
         let a = n as f64 * 0.11;
         let (dx, dy) = ((a.cos() * 60.0) as i32 + 60, (a.sin() * 40.0) as i32 + 40);
@@ -437,7 +438,7 @@ fn stress(raw: isize, c: Cfg, log: mpsc::Sender<Value>) {
             resizes += 1;
         }
         let h = if tall { c.h + 200 } else { c.h };
-        place(raw, c.x + dx, c.y + dy, c.w, h);
+        place_async(raw, c.x + dx, c.y + dy, c.w, h);
         if n % 60 == 30 {
             hide(raw);
             ensure_excluded(raw);
@@ -447,7 +448,9 @@ fn stress(raw: isize, c: Cfg, log: mpsc::Sender<Value>) {
         n += 1;
         sec_n += 1;
         if sec.elapsed() >= Duration::from_secs(1) {
-            let _ = log.send(json!({ "ev": "stress", "moves_last_s": sec_n, "total": n, "resizes": resizes, "hide_shows": hides, "affinity": affinity(raw) }));
+            let applied = stealth::focus::WINDOWPOS_CHANGED.load(std::sync::atomic::Ordering::Relaxed);
+            let _ = log.send(json!({ "ev": "stress", "moves_last_s": sec_n, "applied_last_s": applied - applied_before, "total": n, "resizes": resizes, "hide_shows": hides, "affinity": affinity(raw) }));
+            applied_before = applied;
             sec_n = 0;
             sec = Instant::now();
         }

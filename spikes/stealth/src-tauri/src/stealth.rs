@@ -127,6 +127,15 @@ pub fn place(raw: isize, x: i32, y: i32, w: i32, h: i32) {
     }
 }
 
+/// The same, without waiting for the window's UI thread (stress: issuing a move
+/// must not be throttled by the web view's repaint). Moves APPLIED are counted
+/// separately (focus::WINDOWPOS_CHANGED).
+pub fn place_async(raw: isize, x: i32, y: i32, w: i32, h: i32) {
+    unsafe {
+        let _ = SetWindowPos(hwnd(raw), None, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE | windows::Win32::UI::WindowsAndMessaging::SWP_ASYNCWINDOWPOS);
+    }
+}
+
 pub fn ex_style_flags(raw: isize) -> Vec<&'static str> {
     let s = ex_style(raw);
     let mut out = Vec::new();
@@ -223,6 +232,8 @@ pub mod focus {
         WS_EX_NOACTIVATE,
     };
 
+    /// Moves/resizes the window actually applied (WM_WINDOWPOSCHANGED), for stress.
+    pub static WINDOWPOS_CHANGED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     /// Typing mode: Some(window that had the focus) while the user types in Ask.
     pub static TYPING: Mutex<Option<isize>> = Mutex::new(None);
     /// Runs when typing mode ends because the user went elsewhere (blurs the page).
@@ -289,6 +300,9 @@ pub mod focus {
                     let ok = SetForegroundWindow(HWND(other as *mut core::ffi::c_void)).as_bool();
                     log(json!({ "ev": "focus", "msg": "restored", "to_hwnd": other, "ok": ok, "t_ms": ms() }));
                 }
+            }
+            windows::Win32::UI::WindowsAndMessaging::WM_WINDOWPOSCHANGED => {
+                WINDOWPOS_CHANGED.fetch_add(1, Ordering::Relaxed);
             }
             WM_SETFOCUS => {
                 log(json!({ "ev": "focus", "msg": "WM_SETFOCUS", "from_hwnd": wp.0, "t_ms": ms() }));
