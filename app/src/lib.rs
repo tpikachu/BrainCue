@@ -2,8 +2,12 @@
 //! work lives in `bc-core` (no Tauri dependency) and the bar's stealth in
 //! `bc-stealth` (kept separate so it can be replaced or removed on its own).
 
+mod bar;
 mod commands;
+mod home;
 pub mod ipc;
+pub mod parse;
+mod screens;
 mod selftest;
 mod state;
 mod windows;
@@ -22,6 +26,7 @@ pub fn run() {
     let selftest = selftest::parse_args();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             commands::app_info,
             commands::key_state,
@@ -35,6 +40,28 @@ pub fn run() {
             commands::typing_end,
             commands::region_open,
             commands::region_close,
+            home::boot,
+            home::options,
+            home::first_run,
+            home::profile_create,
+            home::profile_rename,
+            home::profile_delete,
+            home::profile_select,
+            home::profiles_list,
+            home::docs_list,
+            home::docs_add,
+            home::docs_rename,
+            home::docs_remove,
+            home::file_text,
+            home::sessions_recent,
+            home::session_prefill,
+            home::session_start,
+            home::session_live,
+            home::session_end,
+            home::card_dismiss,
+            home::settings_get,
+            home::settings_save,
+            home::key_replace,
         ])
         .setup(move |app| {
             let data = state::data_dir(app.handle())?;
@@ -47,11 +74,18 @@ pub fn run() {
                 provider,
                 bar: Mutex::new(None),
                 heal_schedule: state::heal_schedule(),
+                live: Mutex::new(None),
             });
 
             let handle = app.handle().clone();
             if let Some(t) = selftest.clone() {
-                // Self-test: no main window; build the bar and check it.
+                // Self-test: the bar (and, for typing, the main window); then check.
+                if matches!(
+                    t,
+                    selftest::SelfTest::Typing { .. } | selftest::SelfTest::Screens { .. }
+                ) {
+                    windows::create_main(&handle)?;
+                }
                 windows::create_bar(&handle)?;
                 std::thread::spawn(move || selftest::run(handle, t));
                 return Ok(());

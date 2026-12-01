@@ -8,4 +8,9 @@ build: string,
 /**
  * The heal schedule in use (see results/M1.md).
  */
-heal_schedule: string, };
+heal_schedule: string, 
+/**
+ * "light" or "dark" to force a theme (`BRAINCUE_THEME`, for screenshots);
+ * null follows the system.
+ */
+theme: string | null, };

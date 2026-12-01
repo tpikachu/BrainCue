@@ -1,4 +1,5 @@
-//! App state shared by commands: the store, the provider client and the bar.
+//! App state shared by commands: the store, the provider client, the bar and
+//! the live session.
 
 use bc_core::provider::OpenAi;
 use bc_core::store::Store;
@@ -10,11 +11,28 @@ pub struct AppState {
     pub provider: OpenAi,
     pub bar: Mutex<Option<BarHandle>>,
     pub heal_schedule: HealSchedule,
+    /// The session the bar is showing, if any.
+    pub live: Mutex<Option<crate::ipc::LiveSession>>,
 }
 
 pub struct BarHandle {
     pub hwnd: isize,
-    pub healer: Healer,
+    /// Running only while the bar is visible (PM decision 17): started before
+    /// a show, stopped after a hide.
+    pub healer: Option<Healer>,
+    /// Heals done by loops that have since stopped.
+    pub past_heals: u64,
+}
+
+impl BarHandle {
+    pub fn heals(&self) -> u64 {
+        self.past_heals
+            + self
+                .healer
+                .as_ref()
+                .map(|h| h.heals.load(std::sync::atomic::Ordering::Relaxed))
+                .unwrap_or(0)
+    }
 }
 
 /// The heal schedule: `BRAINCUE_HEAL_SCHEDULE` (timer-period | sleep |
@@ -37,4 +55,10 @@ pub fn data_dir(app: &tauri::AppHandle) -> tauri::Result<std::path::PathBuf> {
         Some(d) => Ok(std::path::PathBuf::from(d)),
         None => app.path().app_local_data_dir(),
     }
+}
+
+/// UI keys in the settings table that aren't user settings.
+pub mod keys {
+    pub const ACTIVE_PROFILE: &str = "ui.active_profile";
+    pub const CARD_SEEN: &str = "ui.shortcut_card_seen";
 }
