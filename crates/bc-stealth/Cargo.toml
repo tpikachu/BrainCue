@@ -1,0 +1,13 @@
+[package]
+name = "bc-stealth"
+description = "The live bar's stealth: capture exclusion kept applied, no taskbar/Alt-Tab, never activated by accident, typing mode (Windows; a no-op elsewhere)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+tracing.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true

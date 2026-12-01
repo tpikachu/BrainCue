@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The main window: events only. App commands carry no extra permissions; secrets never cross IPC.",
+  "windows": ["main"],
+  "permissions": ["core:event:default"]
+}

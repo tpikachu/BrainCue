@@ -1,0 +1,26 @@
+/* Design tokens (placeholder until the canvas is applied in M2/M6). */
+:root {
+  --bg: #111216;
+  --panel: #1a1c22;
+  --text: #ecedf1;
+  --muted: #9a9ca6;
+  --accent: #7b6ef6;
+  --ok: #3ccf91;
+  --warn: #f0b354;
+  --bad: #ef6464;
+  --radius: 10px;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  color: var(--text);
+}
+html, body, #root { margin: 0; height: 100%; }
+body.main { background: var(--bg); }
+body.bar, body.region { background: transparent; overflow: hidden; }
+button {
+  font: inherit; color: var(--text); background: #2a2c35; border: 1px solid #3a3d48;
+  border-radius: 8px; padding: 6px 12px; cursor: pointer;
+}
+button:disabled { opacity: 0.5; cursor: default; }
+input {
+  font: inherit; color: var(--text); background: #0d0e12; border: 1px solid #3a3d48;
+  border-radius: 8px; padding: 8px 10px;
+}

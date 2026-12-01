@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "bar",
+  "description": "The bar window: events only. App commands carry no extra permissions; secrets never cross IPC.",
+  "windows": ["bar"],
+  "permissions": ["core:event:default"]
+}
