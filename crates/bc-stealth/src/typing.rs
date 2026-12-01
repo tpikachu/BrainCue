@@ -149,6 +149,12 @@ pub fn bounces() -> u32 {
     imp::bounces()
 }
 
+/// How many of those hand-backs went to a window in ANOTHER process (a call
+/// app). Expected to stay 0 in normal use; anything else is a finding (M6).
+pub fn cross_process_bounces() -> u32 {
+    imp::cross_process_bounces()
+}
+
 #[cfg(windows)]
 mod imp {
     use super::{EndedBy, ON_END, PREV};
@@ -187,9 +193,14 @@ mod imp {
         BOUNCES.load(std::sync::atomic::Ordering::Relaxed)
     }
 
+    pub fn cross_process_bounces() -> u32 {
+        CROSS_PROCESS.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
     /// Posted to the bar to hand an activation it shouldn't have back.
     const WM_BOUNCE: u32 = WM_APP + 0x0BC3;
     static BOUNCES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    static CROSS_PROCESS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
     unsafe extern "system" fn proc(w: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _id: usize, _data: usize) -> LRESULT {
         // Outside typing mode the bar must never stay active (decision 14).
@@ -213,6 +224,11 @@ mod imp {
                 if window_thread(other.0 as isize) == current_thread() {
                     let _ = SetActiveWindow(other);
                 } else {
+                    let mut pid = 0u32;
+                    GetWindowThreadProcessId(other, Some(&mut pid));
+                    if pid != std::process::id() {
+                        CROSS_PROCESS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    }
                     let _ = SetForegroundWindow(other);
                 }
             }
@@ -252,6 +268,9 @@ mod imp {
         0
     }
     pub fn bounces() -> u32 {
+        0
+    }
+    pub fn cross_process_bounces() -> u32 {
         0
     }
     pub fn subclass(_: isize) {}

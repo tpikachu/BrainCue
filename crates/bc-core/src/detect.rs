@@ -29,6 +29,10 @@
 //!   `spoken_*` come from the audio; `emitted_ms` is when detection produced
 //!   the event, so `emitted_ms >= spoken_end_ms`, and the gap is detection's
 //!   own delay.
+//! - **Corrections:** when a new utterance corrects or continues an earlier
+//!   question ("sorry, I mean…", "…and how did you test it"), detection sets
+//!   `corrects` to that earlier utterance's id. The engine then replaces that
+//!   question's answer in place; it never opens a second card for it.
 //! - **Sources:** the engine answers `Them` only. `Me` events tell it the user
 //!   is speaking; they never start an answer.
 
@@ -61,6 +65,10 @@ pub struct QuestionEvent {
     pub spoken_end_ms: i64,
     /// Session clock: when detection emitted this event.
     pub emitted_ms: i64,
+    /// The earlier utterance this one corrects or continues, if any: its
+    /// answer is replaced, not joined by a second card.
+    #[serde(default)]
+    pub corrects: Option<u64>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -104,9 +112,14 @@ mod tests {
             spoken_start_ms: 12_000,
             spoken_end_ms: 13_400,
             emitted_ms: 13_950,
+            corrects: None,
         };
         let j = serde_json::to_string(&e).unwrap();
         assert!(j.contains("\"source\":\"them\""), "{j}");
         assert_eq!(serde_json::from_str::<QuestionEvent>(&j).unwrap(), e);
+        // Older fixtures without the field still load.
+        let old = j.replace(r#","corrects":null"#, "");
+        assert!(!old.contains("corrects"));
+        assert_eq!(serde_json::from_str::<QuestionEvent>(&old).unwrap().corrects, None);
     }
 }
