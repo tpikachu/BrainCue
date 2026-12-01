@@ -9,11 +9,12 @@ use ts_rs::TS;
 
 const KEY: &str = "settings.v1";
 
-/// The answer models offered (fast models, no reasoning effort; PLAN §2).
-/// M5 decides the final list; the first is the default.
+/// The answer models offered (no reasoning effort on live answers; PLAN §2),
+/// fastest first; the first is the default. GPT-4.1 mini left the list in M5:
+/// OpenAI deprecated it (shutting down 2027-01-14).
 pub const ANSWER_MODELS: &[(&str, &str)] = &[
     ("gpt-6-luna", "GPT-6 Luna · Fast"),
-    ("gpt-4.1-mini", "GPT-4.1 mini · Fast"),
+    ("gpt-6.1-terra", "GPT-6.1 Terra · Stronger"),
 ];
 
 pub const LANGUAGES: &[&str] = &[
@@ -201,10 +202,15 @@ pub fn normalize_shortcut(s: &str) -> Option<String> {
 }
 
 pub fn load(store: &Store) -> Result<Settings> {
-    Ok(store
+    let mut s: Settings = store
         .get_setting(KEY)?
         .and_then(|j| serde_json::from_str(&j).ok())
-        .unwrap_or_default())
+        .unwrap_or_default();
+    // A model that left the list (deprecated) falls back to the default.
+    if !ANSWER_MODELS.iter().any(|(id, _)| *id == s.answer_model) {
+        s.answer_model = ANSWER_MODELS[0].0.into();
+    }
+    Ok(s)
 }
 
 /// Validates, normalizes the shortcuts, stores, and returns what was stored.
@@ -240,7 +246,7 @@ mod tests {
         assert_eq!(d.response_length, ResponseLength::Short);
         assert_eq!(d.answer_structure, AnswerStructure::Bullets);
         let changed = Settings {
-            answer_model: "gpt-4.1-mini".into(),
+            answer_model: "gpt-6.1-terra".into(),
             response_length: ResponseLength::Detailed,
             answer_structure: AnswerStructure::Paragraphs,
             screenshot_replies: ScreenshotReplies::Faster,
@@ -292,6 +298,12 @@ mod tests {
         assert_eq!(l.language, "French");
         assert_eq!(l.shortcuts.pause, "F9");
         assert_eq!(l.shortcuts.toggle_bar, "Ctrl+Shift+H");
+        s.set_setting(KEY, r#"{"answer_model":"gpt-4.1-mini"}"#).unwrap();
+        assert_eq!(
+            load(&s).unwrap().answer_model,
+            "gpt-6-luna",
+            "a deprecated model falls back"
+        );
         s.set_setting(KEY, "not json").unwrap();
         assert_eq!(load(&s).unwrap(), Settings::default());
     }

@@ -76,7 +76,7 @@ export function fakeCore(opts: FakeOptions = {}) {
         case 'boot':
           return { first_run: profiles.length === 0, profiles: structuredClone(profiles), active_profile: active, key, live };
         case 'options':
-          return { models: [{ id: 'gpt-6-luna', label: 'GPT-6 Luna · Fast' }, { id: 'gpt-4.1-mini', label: 'GPT-4.1 mini · Fast' }], languages: ['English', 'German', 'French'], coding_languages: ['Python', 'Go', 'Java'] };
+          return { models: [{ id: 'gpt-6-luna', label: 'GPT-6 Luna · Fast' }, { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra · Stronger' }], languages: ['English', 'German', 'French'], coding_languages: ['Python', 'Go', 'Java'] };
         case 'first_run': {
           const check = opts.check ?? { kind: 'valid', models: 3 };
           if (!args.skipCheck && check.kind !== 'valid') return { kind: 'key_failed', check };

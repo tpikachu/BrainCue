@@ -36,7 +36,7 @@ describe('Settings', () => {
     const core = fakeCore({ profiles: ['Alex'] });
     const { unmount } = render(<App />);
     await userEvent.click(await screen.findByRole('button', { name: 'Answer model' }));
-    await userEvent.click(screen.getByRole('option', { name: 'GPT-4.1 mini · Fast' }));
+    await userEvent.click(screen.getByRole('option', { name: 'GPT-6.1 Terra · Stronger' }));
     await userEvent.click(within(screen.getByRole('group', { name: 'Response length' })).getByRole('button', { name: 'Detailed' }));
     await userEvent.click(within(screen.getByRole('group', { name: 'Answer structure' })).getByRole('button', { name: 'Paragraphs' }));
     await userEvent.click(within(screen.getByRole('group', { name: 'Screenshot replies' })).getByRole('button', { name: 'Faster' }));
@@ -51,7 +51,7 @@ describe('Settings', () => {
     await userEvent.tab();
     await waitFor(() => expect(core.state.settings.shortcuts.pause).toBe('Ctrl+Alt+P'));
     expect(core.state.settings).toMatchObject({
-      answer_model: 'gpt-4.1-mini',
+      answer_model: 'gpt-6.1-terra',
       response_length: 'detailed',
       answer_structure: 'paragraphs',
       screenshot_replies: 'faster',
@@ -61,7 +61,7 @@ describe('Settings', () => {
 
     unmount();
     render(<App />);
-    expect(await screen.findByRole('button', { name: 'Answer model' })).toHaveTextContent('GPT-4.1 mini · Fast');
+    expect(await screen.findByRole('button', { name: 'Answer model' })).toHaveTextContent('GPT-6.1 Terra · Stronger');
     expect(pressed('Response length')).toHaveTextContent('Detailed');
     expect(pressed('Answer structure')).toHaveTextContent('Paragraphs');
     expect(pressed('Screenshot replies')).toHaveTextContent('Faster');

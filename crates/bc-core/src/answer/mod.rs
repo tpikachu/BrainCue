@@ -5,6 +5,7 @@
 pub mod engine;
 pub mod format;
 pub mod matcher;
+pub mod prepare;
 pub mod prompts;
 
 use crate::{CoreError, Result};
