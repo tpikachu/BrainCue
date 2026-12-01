@@ -86,6 +86,18 @@ Kept by the product manager. Append only: a decision that changes gets a new ent
     - **M3 plans an automatic choice:** ml-320 by default, falling back to ml-560 when a short compute check on the user's machine exceeds the limit.
     - **No English 320 ms export now.** It's raised only if accuracy shows the English model is meaningfully better.
 
+21. **The reference machine and the minimum machine** (user, 2026-12-01).
+    - **Measured on this machine:** a Core i9-10900K desktop (10 cores, 20 threads) with 32 GB of RAM. Every speed and compute number in the plan is measured here.
+    - **The minimum machine BrainCue 3 supports:** 16 GB of RAM and a 10th-generation Core i7. A laptop of that kind (for example a 4-core i7-10510U) has far less compute than this desktop, so a provisional pass here doesn't carry over.
+    - **What follows (PM):**
+      - Decision 20's automatic fallback is **required, not optional.** M3 builds the on-device compute check and the fallback from ml-320 to ml-560. It tests them on this machine against a simulated minimum machine: the speech work pinned by affinity to 2 cores (4 logical processors), with a busy background load. If ml-560 also misses there, M3 says so before going further.
+      - **The memory budget follows from 16 GB:** BrainCue's peak, speech model included, stays under 1.5 GB, so it fits beside a call app and a browser. S1's 0.89 GB fits.
+      - M8 states the minimum machine in the installer and the README.
+
+22. **The capped smoke test is approved; `v3/main` is on GitHub** (user, 2026-12-01).
+    - **The smoke test** runs once the M6 request cap is built and the PM has reviewed it. Its limits are exactly those in [reviews/M5.md](reviews/M5.md) §4: 45 requests, 60,000 tokens, a $0.05 hard stop, GPT-6 Luna on the standard tier, 15 minutes. The user types the key into the installed build, and no engineer sees it. It also counts as M1's real-key check.
+    - **`v3/main` was pushed** to `origin` by the PM, 44 commits ahead of `master`. GitHub's v3 CI runs on pushes to `v3/**`. `master`, the website and releases are untouched. Engineers still don't push their branches.
+
 ## Design references
 
 - **The user's references** are screenshots of another product (LockedIn AI): its settings panel, session-type menu, live menu, interview setup and live screen.
