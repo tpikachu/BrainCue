@@ -73,6 +73,12 @@ Kept by the product manager. Append only: a decision that changes gets a new ent
     - **Next assignments:** Engineer 2 builds M5, the answer engine, offline on text with simulated providers. Engineer 1 keeps the speech chain: S1 → M3 → M4. M5 defines the question-event type that M4 will produce.
     - **M5 has no paid calls.** A real-provider smoke test is proposed with hard caps and goes to the user.
 
+19. **M5 is accepted offline and merged; M6 goes to Engineer 2** (PM, 2026-11-30). The review is in `reviews/M5.md`.
+    - **Prepared answer sets start on the setup sheet,** about half a cent a set, never paid twice and never without a key.
+    - **The early-match threshold (0.62) is provisional.** M4's acceptance re-measures it on real detected events.
+    - **The smoke test:** the PM recommends that the user approve the capped real-provider run (45 requests, $0.05 hard stop). M6 first builds the development-only request cap that enforces it.
+    - **Shared machine rules:** builds on D:, memory in use under about 38 GB (the pagefile is on C:), and quiet windows for Engineer 1's timing runs. C: fell to about 2 GB when three model processes and a stray C: build ran together.
+
 ## Design references
 
 - **The user's references** are screenshots of another product (LockedIn AI): its settings panel, session-type menu, live menu, interview setup and live screen.
