@@ -8,18 +8,26 @@ use crate::Result;
 use rusqlite::params;
 use serde::Serialize;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+/// Where an answer came from (PLAN §4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, ts_rs::TS)]
 #[serde(rename_all = "snake_case")]
+#[ts(export, export_to = "../../../ui/src/ipc/generated/")]
 pub enum AnswerPath {
+    /// A prepared answer matched after the question ended.
     Prepared,
+    /// A prepared answer matched while the question was still being asked.
+    EarlyMatch,
+    /// A request started before the question ended, and kept.
     Speculative,
+    /// A request started after the question ended.
     Fresh,
 }
 
 impl AnswerPath {
-    fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             AnswerPath::Prepared => "prepared",
+            AnswerPath::EarlyMatch => "early_match",
             AnswerPath::Speculative => "speculative",
             AnswerPath::Fresh => "fresh",
         }

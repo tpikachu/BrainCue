@@ -2,6 +2,7 @@
 //! prepared answers, early matching, speculative requests with cancellation,
 //! streaming to the UI, grounding in the selected documents. M1: the seam only.
 
+pub mod engine;
 pub mod format;
 pub mod matcher;
 pub mod prompts;
