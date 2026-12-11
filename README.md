@@ -4,10 +4,10 @@
 
 # BrainCue
 
-### The AI that's in the room with you
+### Your personal AI assistant and companion for live conversations
 
-Hears the question in your interview, meeting or live coding session,<br />
-and shows you the answer the moment it ends, in a bar that stays hidden from screen share.
+BrainCue listens to the conversation you're in, a meeting, a client call, an interview or a live coding session,<br />
+and shows you what to say the moment a question ends, in a bar that stays hidden from screen share.
 
 <br />
 
@@ -20,9 +20,9 @@ and shows you the answer the moment it ends, in a bar that stays hidden from scr
 
 <br />
 
-<img src="assets/live-coding.png" alt="BrainCue during a live coding session: two problems, what to say now, the code with changed lines, and what to say while typing" width="920" />
+<img src="assets/home.png" alt="The BrainCue home screen: start a meeting, an interview or a live coding session" width="920" />
 
-<sub>Live coding in BrainCue 3: the problems, what to say now, the code, and what to say while you type.</sub>
+<sub>BrainCue 3: pick what you're in, choose your documents, and start.</sub>
 
 </div>
 
@@ -35,7 +35,7 @@ and shows you the answer the moment it ends, in a bar that stays hidden from scr
 <td width="50%" valign="top">
 
 ### 🎯 Answers when the question ends
-BrainCue hears the question and answers it from your own documents: your résumé, the job description, your notes.
+BrainCue hears the question and answers it from your own documents: your notes, the brief, the agenda, your résumé.
 
 </td>
 <td width="50%" valign="top">
@@ -54,16 +54,16 @@ Transcription runs locally after a one-time download of about 464 MB. The audio 
 </td>
 <td width="50%" valign="top">
 
-### 💻 Built for live coding
-Screenshot a problem and get the approach, the code, and what to say while you type. One session holds several problems.
+### 🤝 For every kind of call
+Meetings, client calls, interviews and live coding. Screenshot a slide, a chat question or a coding problem and get an answer to say.
 
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 
-### 🧭 Interviews, round by round
-An interview keeps its rounds together. Each round gets a summary when it ends, and the next round starts from it.
+### 🧭 Picks up where you left off
+Every answer knows what was asked before and what you said. A multi-round interview keeps its rounds together, and each round starts from the last one's summary.
 
 </td>
 <td width="50%" valign="top">
@@ -92,9 +92,9 @@ Use OpenAI, Claude, or both, and choose which model does each job. Settings esti
 </tr>
 <tr>
 <td colspan="2" align="center">
-<img src="assets/home.png" alt="The BrainCue home screen: start an interview, a meeting or a live coding session" width="760" />
+<img src="assets/live-coding.png" alt="BrainCue during a live coding session: two problems, what to say now, the code with changed lines, and what to say while typing" width="760" />
 <br />
-<sub><b>Start in a few clicks.</b> Pick Interview, Meeting or Live coding, choose your documents, and go.</sub>
+<sub><b>Live coding.</b> The problems, what to say now, the code, and what to say while you type.</sub>
 </td>
 </tr>
 </table>
@@ -120,7 +120,7 @@ One file per version in [`changelog/`](changelog/), from 0.1.0 in June 2026 to t
 | Series | Released | What it was |
 | :-- | :-- | :-- |
 | **3.x** | December 2026 | The rewrite: a new, simpler app. Local speech recognition, the live bar, live coding. |
-| **2.x** | July to November 2026 | Local speech recognition, several AI providers, interviews first. |
+| **2.x** | July to November 2026 | Local speech recognition and several AI providers. |
 | **1.x** | June to July 2026 | The first stable releases. |
 | **0.x** | June 2026 | The first builds: live sessions, the overlay, profiles. |
 
