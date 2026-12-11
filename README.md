@@ -140,6 +140,6 @@ Found a bug or want something added? [Open an issue](../../issues). For a securi
 
 Designed and built by **[tpikachu](https://github.com/tpikachu)**
 
-<sub>BrainCue is free to download and use. © 2026 tpikachu. All rights reserved.</sub>
+<sub>BrainCue is free to download and use. © 2026 tpikachu. All rights reserved. See the <a href="LICENSE.md">licence</a>.</sub>
 
 </div>

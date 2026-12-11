@@ -1,0 +1,46 @@
+name: Bug report
+description: Something in BrainCue doesn't work as it should
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Please never paste your API key, and leave out any transcript text you don't want public.
+  - type: input
+    id: version
+    attributes:
+      label: BrainCue version and Windows version
+      description: The BrainCue version is shown in Settings.
+      placeholder: 'BrainCue 3.0.0 · Windows 11'
+    validations:
+      required: true
+  - type: dropdown
+    id: session
+    attributes:
+      label: What were you in?
+      options:
+        - Meeting
+        - Interview
+        - Live coding
+        - Not in a session (setup, settings, install, update)
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start a meeting session
+        2. …
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Error messages, screenshots, your call app (Zoom, Meet, Teams), your headset or microphone.
