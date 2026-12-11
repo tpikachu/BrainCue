@@ -234,15 +234,6 @@
     color: var(--ink-dim); font-size: 14.5px;
   }
 
-  /* ── table ──────────────────────────────────────────────── */
-  .tablewrap { overflow-x: auto; border: 1px solid var(--hairline); border-radius: 14px; }
-  table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
-  th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--hairline); }
-  tr:last-child td { border-bottom: 0; }
-  th { color: var(--ink-faint); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .14em; background: var(--card); }
-  td { color: var(--ink-dim); }
-  td:first-child { color: var(--ink); font-weight: 600; white-space: nowrap; }
-
   footer { position: relative; padding: 44px 0 60px; color: var(--ink-faint); font-size: 13.5px; }
   .footlinks { display: flex; gap: 22px; flex-wrap: wrap; margin-bottom: 14px; }
   .footlinks a { color: var(--ink-dim); }
@@ -264,7 +255,7 @@
     <a class="navlink" href="#how">How it works</a>
     <a class="navlink" href="#activities">Activities</a>
     <a class="navlink" href="#memory">Memory</a>
-    <a class="navlink" href="#download">Download</a>
+    <a class="navlink" href="#download">Get it</a>
     <a class="ghost" href="https://github.com/tpikachu/BrainCue">GitHub ↗</a>
   </div>
 </header>
@@ -303,7 +294,7 @@
       the Space it happened in, so the next one starts where the last ended.
     </p>
     <div class="cta">
-      <a class="btn primary" href="https://github.com/tpikachu/BrainCue/releases/latest">Download</a>
+      <a class="btn primary" href="https://github.com/tpikachu/BrainCue/tree/main/changelog">Release notes</a>
       <a class="btn" href="#demo">Watch the demo</a>
     </div>
     <div class="pillars" role="list">
@@ -635,34 +626,16 @@
 <section id="download">
   <div class="wrap">
     <p class="eyebrow r"><span class="no">07</span> Get it</p>
-    <h2 class="r">Download</h2>
+    <h2 class="r">BrainCue 3 for Windows</h2>
     <p class="lede r">
-      Grab the latest installer from the releases page. Builds are currently
-      <b>unsigned</b>, so the OS may warn on first launch — Windows SmartScreen
-      ("More info → Run anyway"), macOS Gatekeeper (right-click → Open).
+      BrainCue 3 for Windows will be available here at launch. Until then,
+      the release notes for every version are in the changelog.
     </p>
-    <div class="cta r" style="justify-content:flex-start; margin:24px 0 38px">
-      <a class="btn primary" href="https://github.com/tpikachu/BrainCue/releases/latest">Latest release</a>
-      <a class="btn" href="https://github.com/tpikachu/BrainCue/tree/main/changelog">Release notes</a>
+    <div class="cta r" style="justify-content:flex-start; margin:24px 0 0">
+      <a class="btn primary" href="https://github.com/tpikachu/BrainCue/tree/main/changelog">Release notes</a>
+      <a class="btn" href="https://github.com/tpikachu/BrainCue/releases">Releases</a>
     </div>
 
-    <div class="tablewrap r">
-      <table>
-        <thead><tr><th>What you need</th><th>Minimum</th><th>Recommended</th></tr></thead>
-        <tbody>
-          <tr><td>OS</td><td>Windows 10 64-bit (build 19041+), macOS 11, or modern 64-bit Linux</td><td>Windows 11, macOS 13+</td></tr>
-          <tr><td>RAM</td><td>4 GB</td><td>8 GB+</td></tr>
-          <tr><td>Audio</td><td>Microphone</td><td>Mic + system-audio loopback</td></tr>
-          <tr><td>Network</td><td>Broadband</td><td>Low-latency broadband (not needed for on-device transcription)</td></tr>
-          <tr><td>AI key</td><td colspan="2">Your own OpenAI API key (embeddings and r&eacute;sum&eacute; parsing still need it). Answers can also run on an Anthropic, Google, Groq or OpenRouter key. Transcription: on-device model, or OpenAI.</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="lede r" style="font-size:13px; color:var(--ink-faint); margin-top:18px">
-      Privacy Mode is most reliable on Windows 10 build 19041+ and Windows 11. On macOS,
-      capturing system audio needs a virtual audio device (e.g. BlackHole); the microphone
-      path works without one.
-    </p>
   </div>
 </section>
 
