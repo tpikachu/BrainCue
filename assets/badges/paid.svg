@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="28" viewBox="0 0 150 28" role="img" aria-label="BrainCue: paid">
+  <title>BrainCue: paid</title>
+  <rect width="92" height="28" fill="#555"/>
+  <rect x="92" width="58" height="28" fill="#d97706"/>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10" font-weight="bold" text-rendering="geometricPrecision">
+    <text x="46" y="18" textLength="68" lengthAdjust="spacingAndGlyphs">BRAINCUE</text>
+    <text x="121" y="18" textLength="34" lengthAdjust="spacingAndGlyphs">PAID</text>
+  </g>
+</svg>
