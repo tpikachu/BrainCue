@@ -13,7 +13,7 @@ and shows you what to say the moment a question ends, in a bar that stays hidden
 
 ![BrainCue is free](assets/badges/free.svg) <!-- status-badge: written by npm run status:set, never by hand -->
 [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-5b5bf0?style=for-the-badge&logo=windows11&logoColor=white)](#-install)
-[![BrainCue 3](https://img.shields.io/badge/BrainCue%203-coming%20soon-7c6cf6?style=for-the-badge)](changelog/)
+[![BrainCue 3](https://img.shields.io/badge/BrainCue%203-out%20now-7c6cf6?style=for-the-badge)](../../releases/latest)
 [![Speech](https://img.shields.io/badge/Speech-on%20your%20PC-22c55e?style=for-the-badge)](#-privacy)
 [![Your own key](https://img.shields.io/badge/AI-your%20own%20key-f59e0b?style=for-the-badge&logo=openai&logoColor=white)](#-what-it-does)
 
