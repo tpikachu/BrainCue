@@ -3,670 +3,555 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>BrainCue — the AI that's in the room with you</title>
-<meta name="description" content="A local-first desktop companion that hears the conversation you're actually in — a standup, a client call, an interview — contributes through a floating, screen-share-invisible Cue Card, and remembers each conversation in the Space it happened in." />
-<link rel="canonical" href="https://tpikachu.github.io/BrainCue/" />
-<meta property="og:title" content="BrainCue — the AI that's in the room with you" />
-<meta property="og:description" content="Local-first. Screen-share-invisible. Bring your own AI key." />
+<meta name="color-scheme" content="light dark" />
+<title>BrainCue 3: your AI companion for live conversations</title>
+<meta name="description" content="BrainCue listens to the interview, meeting or live coding session you're in and shows you what to say, in a live bar that stays hidden from screen share. Speech stays on your PC. Free for now, for Windows 10 and 11." />
+<meta property="og:title" content="BrainCue 3: your AI companion for live conversations" />
+<meta property="og:description" content="Interviews, meetings and live coding. Speech on your PC, your own AI key, hidden from screen share. Windows 10 and 11." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://tpikachu.github.io/BrainCue/" />
-<meta property="og:image" content="https://tpikachu.github.io/BrainCue/images/home.png" />
+<meta property="og:image" content="https://tpikachu.github.io/BrainCue/images/home-light.png" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="BrainCue — the AI that's in the room with you" />
-<meta name="twitter:description" content="Local-first. Screen-share-invisible. Bring your own AI key." />
-<meta name="twitter:image" content="https://tpikachu.github.io/BrainCue/images/home.png" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Crect width='1024' height='1024' rx='232' fill='%234F46E5'/%3E%3Cpath d='M326 250H698a104 104 0 0 1 104 104v212a104 104 0 0 1-104 104H470L332 778l46-108h-52a104 104 0 0 1-104-104V354a104 104 0 0 1 104-104z' fill='%23fff'/%3E%3C/svg%3E" />
+<meta name="twitter:title" content="BrainCue 3: your AI companion for live conversations" />
+<meta name="twitter:description" content="Interviews, meetings and live coding. Speech on your PC, your own AI key, hidden from screen share. Windows 10 and 11." />
+<meta name="twitter:image" content="https://tpikachu.github.io/BrainCue/images/home-light.png" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Crect width='1024' height='1024' rx='232' fill='%234F46E5'/%3E%3Cpath d='M326 250H698A104 104 0 0 1 802 354V566A104 104 0 0 1 698 670H470L332 778L378 670H326A104 104 0 0 1 222 566V354A104 104 0 0 1 326 250Z' fill='%23fff'/%3E%3Cg stroke='%234F46E5' stroke-width='40' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M452 350V566'/%3E%3Cpath d='M452 350H512C566 350 566 454 512 454H452'/%3E%3Cpath d='M452 454H536C594 454 594 566 536 566H452'/%3E%3C/g%3E%3C/svg%3E" />
 <style>
-  /* ————————————————————————————————————————————————————————
-     BrainCue · landing
-     Editorial-luxury system: serif display over refined sans,
-     hairline rules, restrained indigo, generous air.
-     Self-contained — system fonts only, no external requests.
-  ———————————————————————————————————————————————————————— */
+  /* BrainCue 3's own palette (ui/src/styles/tokens.css), light first. */
   :root {
-    --bg: #070708;
-    --bg-2: #0c0c0e;
-    --card: rgba(255,255,255,.028);
-    --card-hover: rgba(255,255,255,.05);
-    --hairline: rgba(255,255,255,.075);
-    --hairline-strong: rgba(255,255,255,.14);
-    --ink: #eeeef1;
-    --ink-dim: #9d9da6;
-    --ink-faint: #67676f;
-    --accent: #8b8cf9;
-    --accent-deep: #4f46e5;
-    --green: #4ec26b;
-    --amber: #d2a53e;
-    --radius: 18px;
-    --maxw: 1120px;
-    --serif: ui-serif, Georgia, "Iowan Old Style", "Times New Roman", serif;
-    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    --bg: #f5f6fa;
+    --bg-2: #eceef5;
+    --panel: #ffffff;
+    --line: #e1e4ec;
+    --text: #151821;
+    --text-2: #2f3542;
+    --muted: #5b6272;
+    --accent: #4f46e5;
+    --accent-hover: #4338ca;
+    --accent-text: #4338ca;
+    --accent-soft: #e6e7ff;
+    --on-accent: #ffffff;
+    --ok: #15803d;
+    --warn-text: #7a4f00;
+    --warn-soft: #fdf3dc;
+    --kbd: #eef0f6;
+    --kbd-line: #d3d8e2;
+    --shot-shadow: 0 24px 60px rgba(30, 34, 60, 0.16), 0 2px 6px rgba(30, 34, 60, 0.08);
+    --glow: radial-gradient(60% 60% at 50% 0%, rgba(99, 102, 241, 0.16), transparent 70%);
+    --radius: 14px;
+    color-scheme: light;
   }
-  @media (prefers-color-scheme: light) {
+  @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #faf9f7;
-      --bg-2: #f2f1ee;
-      --card: rgba(20,20,24,.025);
-      --card-hover: rgba(20,20,24,.05);
-      --hairline: rgba(20,20,24,.1);
-      --hairline-strong: rgba(20,20,24,.2);
-      --ink: #1b1b1f;
-      --ink-dim: #55555e;
-      --ink-faint: #85858d;
-      --accent: #4f46e5;
-      --accent-deep: #4338ca;
-      --green: #1a7f37;
-      --amber: #9a6700;
+      --bg: #0f1014;
+      --bg-2: #13141a;
+      --panel: #16171d;
+      --line: #23252e;
+      --text: #ecedf2;
+      --text-2: #b4b6c3;
+      --muted: #9a9cab;
+      --accent: #5b55f0;
+      --accent-hover: #6d68f4;
+      --accent-text: #a5a6fb;
+      --accent-soft: #25264a;
+      --on-accent: #ffffff;
+      --ok: #4ade80;
+      --warn-text: #f0c070;
+      --warn-soft: #2e2414;
+      --kbd: #1c1e26;
+      --kbd-line: #2c2f3a;
+      --shot-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
+      --glow: radial-gradient(60% 60% at 50% 0%, rgba(91, 85, 240, 0.22), transparent 70%);
+      color-scheme: dark;
     }
   }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font: 16px/1.7 var(--sans);
-    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.6;
   }
-  ::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; text-underline-offset: 3px; }
-  img, video { max-width: 100%; height: auto; display: block; }
-  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 28px; }
-
-  /* Hairline gradient rules between sections — finer than a solid border. */
-  section { padding: 108px 0; position: relative; }
-  section + section::before, footer::before {
-    content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
-    width: min(92%, var(--maxw)); height: 1px;
-    background: linear-gradient(90deg, transparent, var(--hairline-strong), transparent);
-  }
-
-  h1, h2 { font-family: var(--serif); font-weight: 480; letter-spacing: -.015em; line-height: 1.16; margin: 0 0 16px; }
-  h2 { font-size: clamp(28px, 3.6vw, 40px); }
-  h3 { font-size: 16.5px; line-height: 1.3; letter-spacing: -.01em; margin: 0 0 8px; }
-  p { margin: 0 0 14px; }
-  em.flair { font-style: italic; color: var(--accent); }
-  .lede { color: var(--ink-dim); font-size: 17.5px; max-width: 60ch; }
-  .eyebrow {
-    display: flex; align-items: center; gap: 14px;
-    text-transform: uppercase; letter-spacing: .24em; font-size: 11.5px;
-    font-weight: 600; color: var(--ink-faint); margin-bottom: 18px;
-  }
-  .eyebrow::after { content: ""; height: 1px; width: 56px; background: var(--hairline-strong); }
-  .eyebrow .no { color: var(--accent); font-family: var(--serif); font-style: italic; letter-spacing: 0; font-size: 13px; }
-
-  /* Scroll reveal — progressive enhancement, disabled for reduced motion. */
-  .r { opacity: 0; transform: translateY(16px); transition: opacity .7s ease, transform .7s ease; }
-  .r.in { opacity: 1; transform: none; }
-  @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    .r { opacity: 1; transform: none; transition: none; }
+  img { display: block; max-width: 100%; height: auto; }
+  a { color: var(--accent-text); text-underline-offset: 3px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+  h1, h2, h3 { line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
+  p { margin: 0; }
+  code { font: 0.92em/1 Consolas, 'Cascadia Mono', ui-monospace, monospace; background: var(--kbd); border-radius: 5px; padding: 0.15em 0.4em; overflow-wrap: anywhere; }
+  .wrap { width: min(1160px, 100% - 40px); margin-inline: auto; }
+  .skip { position: absolute; left: -9999px; top: 8px; background: var(--panel); padding: 8px 14px; border-radius: 8px; z-index: 10; }
+  .skip:focus { left: 12px; }
+  kbd {
+    font: 600 0.82em/1 'Segoe UI', system-ui, sans-serif;
+    background: var(--kbd);
+    border: 1px solid var(--kbd-line);
+    border-bottom-width: 2px;
+    border-radius: 6px;
+    padding: 0.2em 0.45em;
+    white-space: nowrap;
+    color: var(--text);
   }
 
-  /* ── header ─────────────────────────────────────────────── */
-  header {
-    position: sticky; top: 0; z-index: 20;
-    backdrop-filter: blur(14px) saturate(1.2);
-    background: color-mix(in srgb, var(--bg) 78%, transparent);
-    border-bottom: 1px solid var(--hairline);
+  /* The top bar */
+  .top {
+    position: sticky; top: 0; z-index: 5;
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    backdrop-filter: saturate(160%) blur(12px);
+    -webkit-backdrop-filter: saturate(160%) blur(12px);
+    border-bottom: 1px solid var(--line);
   }
-  .nav { display: flex; align-items: center; gap: 26px; height: 64px; }
-  .brand { display: flex; align-items: center; gap: 11px; font-weight: 640; font-size: 16.5px; color: var(--ink); letter-spacing: -.01em; }
-  .brand:hover { text-decoration: none; }
-  .brand svg { width: 27px; height: 27px; border-radius: 7px; }
-  .nav .spacer { flex: 1; }
-  .nav a.navlink { color: var(--ink-dim); font-size: 13.5px; letter-spacing: .02em; }
-  .nav a.navlink:hover { color: var(--ink); text-decoration: none; }
-  .nav a.ghost {
-    border: 1px solid var(--hairline-strong); border-radius: 999px;
-    padding: 7px 16px; color: var(--ink); font-size: 13.5px; font-weight: 600;
-    transition: border-color .2s ease, background .2s ease;
-  }
-  .nav a.ghost:hover { text-decoration: none; border-color: var(--accent); background: var(--card); }
-  @media (max-width: 780px) { .nav a.navlink { display: none; } }
-
-  /* ── hero ───────────────────────────────────────────────── */
-  .hero { padding: 108px 0 0; text-align: center; position: relative; overflow: clip; }
-  .hero::before {
-    content: ""; position: absolute; inset: -20% -10% auto; height: 90%;
-    background:
-      radial-gradient(46% 42% at 50% 26%, color-mix(in srgb, var(--accent-deep) 22%, transparent), transparent 70%),
-      radial-gradient(30% 30% at 68% 16%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%);
-    pointer-events: none;
-  }
-  .hero-inner { position: relative; }
-  .notice {
-    display: table; margin: 0 auto 26px; padding: 7px 16px;
-    border: 1px solid var(--hairline-strong); border-radius: 999px;
-    background: var(--card); color: var(--ink-dim); font-size: 13.5px; line-height: 1.5;
-  }
-  .notice b { color: var(--ink); font-weight: 600; }
-  .hero-mark { width: 68px; height: 68px; border-radius: 17px; margin: 0 auto 30px; box-shadow: 0 12px 40px -12px color-mix(in srgb, var(--accent-deep) 60%, transparent); }
-  .hero h1 { font-size: clamp(40px, 6.4vw, 66px); letter-spacing: -.02em; margin-bottom: 20px; }
-  .hero h1 .it { font-style: italic; background: linear-gradient(95deg, var(--accent), var(--accent-deep) 60%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .hero .lede { margin: 0 auto 34px; font-size: 18.5px; }
-  .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .top .wrap { display: flex; align-items: center; gap: 20px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 700; font-size: 19px; }
+  .brand svg { width: 30px; height: 30px; flex: none; }
+  .nav { display: flex; gap: 22px; margin-left: auto; }
+  .nav a { color: var(--text-2); text-decoration: none; font-size: 15px; font-weight: 500; }
+  .nav a:hover { color: var(--text); }
   .btn {
-    display: inline-flex; align-items: center; gap: 9px;
-    padding: 12px 24px; border-radius: 999px; font-weight: 600; font-size: 14.5px;
-    letter-spacing: .01em; border: 1px solid var(--hairline-strong);
-    color: var(--ink); background: transparent;
-    transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    height: 48px; padding: 0 24px; border-radius: 12px;
+    font-weight: 600; font-size: 16px; text-decoration: none; white-space: nowrap;
+    border: 1px solid var(--line); color: var(--text); background: var(--panel);
   }
-  .btn:hover { text-decoration: none; transform: translateY(-1px); border-color: var(--accent); background: var(--card); }
-  .btn.primary {
-    background: linear-gradient(180deg, var(--accent) 0%, var(--accent-deep) 100%);
-    border-color: transparent; color: #fff;
-    box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--accent-deep) 70%, transparent);
-  }
-  .btn.primary:hover { box-shadow: 0 14px 36px -10px color-mix(in srgb, var(--accent-deep) 85%, transparent); }
-  .pillars {
-    display: flex; justify-content: center; flex-wrap: wrap;
-    margin: 40px auto 0; color: var(--ink-faint);
-    font-size: 12px; letter-spacing: .18em; text-transform: uppercase; font-weight: 600;
-  }
-  .pillars span { padding: 0 22px; position: relative; line-height: 2.2; }
-  .pillars span + span::before { content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%); height: 12px; width: 1px; background: var(--hairline-strong); }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn.small { height: 38px; padding: 0 16px; font-size: 14px; border-radius: 10px; }
+  .btn svg { width: 18px; height: 18px; flex: none; }
 
-  /* Layered product composition: Cue Card floating over the dashboard. */
-  .stage { position: relative; margin: 64px auto -2px; max-width: 980px; padding: 0 28px; }
-  .stage .primary-shot {
-    border: 1px solid var(--hairline-strong); border-radius: 16px 16px 0 0; border-bottom: 0;
-    box-shadow: 0 -20px 90px -30px color-mix(in srgb, var(--accent-deep) 45%, transparent), 0 30px 90px -20px rgba(0,0,0,.6);
+  /* The hero */
+  .hero { background: var(--glow); padding: 72px 0 40px; text-align: center; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 14px; font-weight: 600; color: var(--accent-text);
+    background: var(--accent-soft); border-radius: 999px; padding: 6px 14px;
   }
-  .stage .float-shot {
-    position: absolute; right: 0; bottom: -34px; width: clamp(150px, 24%, 230px);
-    border: 1px solid var(--hairline-strong); border-radius: 12px;
-    box-shadow: 0 30px 70px -18px rgba(0,0,0,.75);
-    transform: rotate(1.6deg);
+  .hero h1 { font-size: clamp(36px, 6vw, 64px); margin: 22px auto 0; max-width: 15ch; font-weight: 800; letter-spacing: -0.02em; }
+  .hero .lead { font-size: clamp(18px, 2.2vw, 21px); color: var(--text-2); max-width: 44em; margin: 20px auto 0; }
+  .ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 32px; }
+  .facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; margin: 22px 0 0; color: var(--muted); font-size: 15px; padding: 0; list-style: none; }
+  .facts li::before { content: '✓'; color: var(--ok); font-weight: 700; margin-right: 7px; }
+  .shot {
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    box-shadow: var(--shot-shadow);
+    background: var(--panel);
   }
-  @media (max-width: 640px) { .stage .float-shot { display: none; } }
-  .hero-base { border-top: 1px solid var(--hairline); background: var(--bg-2); height: 56px; }
+  .hero figure { margin: 52px auto 0; max-width: 1080px; }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 14px; }
+  figure { margin: 0; }
 
-  /* ── cards / grids ──────────────────────────────────────── */
-  .grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-  .card {
-    border: 1px solid var(--hairline); background: var(--card);
-    border-radius: var(--radius); padding: 26px 24px;
-    transition: border-color .25s ease, background .25s ease, transform .25s ease;
+  /* Sections */
+  section { padding: 84px 0; }
+  section.alt { background: var(--bg-2); border-block: 1px solid var(--line); }
+  .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-text); }
+  .head { max-width: 760px; margin-bottom: 40px; }
+  .head.center { margin-inline: auto; text-align: center; }
+  .head h2 { font-size: clamp(28px, 4vw, 40px); margin-top: 10px; font-weight: 750; }
+  .head p { color: var(--text-2); margin-top: 14px; font-size: 18px; }
+
+  .kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+  .kinds .card { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--text); }
+  .kinds .card:hover { border-color: var(--accent); }
+  .kinds .icon { width: 40px; height: 40px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-text); display: grid; place-items: center; margin-bottom: 8px; }
+  .kinds .icon svg { width: 22px; height: 22px; }
+  .kinds h3 { font-size: 19px; }
+  .kinds p { color: var(--muted); font-size: 15px; }
+
+  .row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: center; scroll-margin-top: 88px; }
+  .row + .row, .row.spaced { margin-top: 96px; }
+  .row.flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .row.flip .text { order: 2; }
+  .text h2 { font-size: clamp(26px, 3.4vw, 34px); margin-top: 10px; font-weight: 750; }
+  .text > p { color: var(--text-2); margin-top: 16px; }
+  .points { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 14px; }
+  .points li { padding-left: 30px; position: relative; color: var(--text-2); }
+  .points li::before {
+    content: ''; position: absolute; left: 0; top: 0.35em; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--accent-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 12px no-repeat;
   }
-  .card:hover { border-color: var(--hairline-strong); background: var(--card-hover); transform: translateY(-2px); }
-  .card.dim { opacity: .58; }
-  .card.dim:hover { opacity: .8; }
-  .card h3 { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-  .card p { color: var(--ink-dim); font-size: 14.5px; margin: 0; }
-  .who { color: var(--ink-faint); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 10px !important; }
-  .badge {
-    font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
-    padding: 3px 9px; border-radius: 999px; white-space: nowrap; border: 1px solid currentColor;
+  .points b { color: var(--text); font-weight: 650; }
+  .stack { display: grid; gap: 20px; }
+  .wide { margin-top: 48px; }
+
+  .bar-shot { max-width: min(920px, 100%); margin: 0 auto; border-radius: 14px; }
+  .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 48px; }
+  .trio h3 { font-size: 19px; margin-bottom: 8px; }
+  .trio p { color: var(--text-2); font-size: 16px; }
+  #privacy figcaption { text-align: center; }
+
+  .keys { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .keys th, .keys td { text-align: left; padding: 14px 20px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 16px; }
+  .keys tr:last-child td { border-bottom: 0; }
+  .keys th { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--bg-2); }
+  .keys td:first-child { width: 38%; line-height: 2; }
+
+  .install { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px; align-items: start; }
+  .steps { list-style: none; counter-reset: s; padding: 0; margin: 0; display: grid; gap: 22px; }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; color: var(--text-2); }
+  .steps li::before {
+    content: counter(s); width: 36px; height: 36px; border-radius: 50%;
+    background: var(--accent); color: var(--on-accent); font-weight: 700; display: grid; place-items: center;
   }
-  .b-ship { color: var(--green); }
-  .b-labs { color: var(--amber); }
-  .b-soon { color: var(--ink-faint); }
+  .steps b { color: var(--text); }
+  .warn { background: var(--warn-soft); color: var(--warn-text); border-radius: 10px; padding: 12px 16px; font-size: 15px; margin-top: 12px; }
+  .side h3 { font-size: 18px; margin-bottom: 8px; }
+  .side p + h3 { margin-top: 20px; }
+  .side p { color: var(--text-2); font-size: 16px; }
 
-  /* ── steps ──────────────────────────────────────────────── */
-  .steps { display: grid; gap: 0; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); border: 1px solid var(--hairline); border-radius: var(--radius); overflow: hidden; }
-  .step { padding: 30px 26px; background: var(--card); border-left: 1px solid var(--hairline); counter-increment: step; }
-  .step:first-child { border-left: 0; }
-  @media (max-width: 980px) { .step { border-left: 0; border-top: 1px solid var(--hairline); } .step:first-child { border-top: 0; } }
-  .step .n { font-family: var(--serif); font-style: italic; font-size: 30px; color: var(--accent); display: block; margin-bottom: 12px; }
-  .step h3 { font-family: var(--serif); font-weight: 520; font-size: 19px; }
-  .step p { color: var(--ink-dim); font-size: 14px; margin: 0; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .two h3 { font-size: 21px; margin: 10px 0 14px; }
+  .two li { color: var(--text-2); font-size: 16px; }
+  .two ul { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
 
-  /* ── media ──────────────────────────────────────────────── */
-  figure { margin: 0 0 34px; }
-  figure img, figure video { border: 1px solid var(--hairline-strong); border-radius: 14px; margin-inline: auto; }
-  figcaption { color: var(--ink-faint); font-size: 13.5px; text-align: center; margin-top: 12px; }
-  figcaption b { color: var(--ink-dim); font-weight: 600; }
-  .media-3 { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-  .gallery { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-  .gallery figure { margin: 0; }
-  .gallery img { transition: transform .3s ease, border-color .3s ease; }
-  .gallery figure:hover img { transform: translateY(-3px); border-color: var(--accent); }
+  .cta-end { text-align: center; }
+  .cta-end h2 { font-size: clamp(28px, 4vw, 40px); font-weight: 800; }
+  .cta-end p { color: var(--text-2); margin-top: 12px; }
 
-  /* ── feature list ───────────────────────────────────────── */
-  .feat { display: grid; gap: 30px 34px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-  .feat h3 { margin-bottom: 6px; }
-  .feat p { color: var(--ink-dim); font-size: 14.5px; margin: 0; }
+  footer { border-top: 1px solid var(--line); padding: 36px 0 48px; color: var(--muted); font-size: 15px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; }
+  footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+  footer a { color: var(--text-2); }
 
-  .callout {
-    border: 1px solid var(--hairline); border-left: 2px solid var(--amber);
-    background: var(--card); border-radius: 12px; padding: 18px 22px;
-    color: var(--ink-dim); font-size: 14.5px;
+  @media (max-width: 960px) {
+    .kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .row, .row.flip { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .row.flip .text { order: 0; }
+    .row + .row, .row.spaced { margin-top: 72px; }
+    .trio, .install, .two { grid-template-columns: minmax(0, 1fr); }
+    .nav { display: none; }
+    .top .btn { margin-left: auto; }
   }
-
-  footer { position: relative; padding: 44px 0 60px; color: var(--ink-faint); font-size: 13.5px; }
-  .footlinks { display: flex; gap: 22px; flex-wrap: wrap; margin-bottom: 14px; }
-  .footlinks a { color: var(--ink-dim); }
+  @media (max-width: 560px) {
+    body { font-size: 16px; }
+    section { padding: 60px 0; }
+    .hero { padding-top: 48px; }
+    .hero figure { margin-top: 36px; }
+    .kinds { grid-template-columns: minmax(0, 1fr); }
+    .ctas .btn { width: 100%; }
+    .keys th, .keys td { padding: 12px 14px; font-size: 15px; }
+    .keys td:first-child { width: 46%; }
+    .shot { border-radius: 10px; }
+  }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="mark-bg" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7C7DF7" /><stop offset="0.5" stop-color="#4F46E5" /><stop offset="1" stop-color="#3A2FB0" />
+    </linearGradient>
+    <linearGradient id="mark-spark" x1="384" y1="318" x2="640" y2="574" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4F46E5" /><stop offset="1" stop-color="#7C7DF7" />
+    </linearGradient>
+    <symbol id="mark" viewBox="0 0 1024 1024">
+      <rect width="1024" height="1024" rx="232" fill="url(#mark-bg)" />
+      <rect width="1024" height="512" rx="232" fill="#FFFFFF" opacity="0.06" />
+      <ellipse cx="512" cy="712" rx="262" ry="46" fill="#000000" opacity="0.18" />
+      <path d="M326 250 H698 A104 104 0 0 1 802 354 V566 A104 104 0 0 1 698 670 H470 L332 778 L378 670 H326 A104 104 0 0 1 222 566 V354 A104 104 0 0 1 326 250 Z" fill="#FFFFFF" />
+      <g stroke="url(#mark-spark)" stroke-width="40" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M452 350 V566" /><path d="M452 350 H512 C566 350 566 454 512 454 H452" /><path d="M452 454 H536 C594 454 594 566 536 566 H452" />
+      </g>
+      <path d="M648 356 Q658 404 698 412 Q658 420 648 468 Q638 420 598 412 Q638 404 648 356 Z" fill="#A5A6FB" />
+      <path d="M392 522 Q399 556 428 562 Q399 568 392 602 Q385 568 356 562 Q385 556 392 522 Z" fill="#C7C8FD" />
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+  </defs>
+</svg>
+<a class="skip" href="#main">Skip to the content</a>
 
-<header>
-  <div class="wrap nav">
-    <a class="brand" href="#top">
-      <svg viewBox="0 0 1024 1024" aria-hidden="true">
-        <rect width="1024" height="1024" rx="232" fill="#4F46E5"/>
-        <path d="M326 250H698a104 104 0 0 1 104 104v212a104 104 0 0 1-104 104H470L332 778l46-108h-52a104 104 0 0 1-104-104V354a104 104 0 0 1 104-104z" fill="#fff"/>
-      </svg>
-      BrainCue
-    </a>
-    <span class="spacer"></span>
-    <a class="navlink" href="#demo">Demo</a>
-    <a class="navlink" href="#how">How it works</a>
-    <a class="navlink" href="#activities">Activities</a>
-    <a class="navlink" href="#memory">Memory</a>
-    <a class="navlink" href="#download">Get it</a>
-    <a class="ghost" href="https://github.com/tpikachu/BrainCue">GitHub ↗</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="BrainCue, back to the top"><svg aria-hidden="true"><use href="#mark" /></svg><span>BrainCue</span></a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#interview">Interview</a>
+      <a href="#meeting">Meeting</a>
+      <a href="#coding">Live coding</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#install">Install</a>
+    </nav>
+    <a class="btn primary small" href="https://github.com/tpikachu/BrainCue/releases/latest">Download</a>
   </div>
 </header>
 
-<a id="top"></a>
-
-<!-- ── HERO ─────────────────────────────────────────────────── -->
-<div class="hero">
-  <div class="wrap hero-inner">
-    <svg class="hero-mark" viewBox="0 0 1024 1024" aria-hidden="true">
-      <defs>
-        <linearGradient id="bg" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stop-color="#7C7DF7"/><stop offset=".5" stop-color="#4F46E5"/><stop offset="1" stop-color="#3A2FB0"/>
-        </linearGradient>
-        <linearGradient id="spark" x1="384" y1="318" x2="640" y2="574" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stop-color="#4F46E5"/><stop offset="1" stop-color="#7C7DF7"/>
-        </linearGradient>
-      </defs>
-      <rect width="1024" height="1024" rx="232" fill="url(#bg)"/>
-      <rect width="1024" height="512" rx="232" fill="#fff" opacity=".06"/>
-      <ellipse cx="512" cy="712" rx="262" ry="46" opacity=".18"/>
-      <path d="M326 250H698a104 104 0 0 1 104 104v212a104 104 0 0 1-104 104H470L332 778l46-108h-52a104 104 0 0 1-104-104V354a104 104 0 0 1 104-104z" fill="#fff"/>
-      <g stroke="url(#spark)" stroke-width="40" fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M452 350V566"/><path d="M452 350h60c54 0 54 104 0 104h-60"/><path d="M452 454h84c58 0 58 112 0 112h-84"/>
-      </g>
-      <path d="M648 356q10 48 50 56-40 8-50 56-10-48-50-56 40-8 50-56z" fill="#A5A6FB"/>
-      <path d="M392 522q7 34 36 40-29 6-36 40-7-34-36-40 29-6 36-40z" fill="#C7C8FD"/>
-    </svg>
-
-    <p class="notice">This page shows <b>BrainCue 2</b>. <b>BrainCue 3</b>, rebuilt from the ground up, is coming.</p>
-    <h1>The AI that's <span class="it">in the room</span> with you</h1>
-    <p class="lede">
-      BrainCue hears the conversation you're actually in — a standup, a client
-      call, an interview — contributes through a floating,
-      <b>screen-share-invisible</b> Cue Card, and files what mattered back into
-      the Space it happened in, so the next one starts where the last ended.
-    </p>
-    <div class="cta">
-      <a class="btn primary" href="https://github.com/tpikachu/BrainCue/tree/main/changelog">Release notes</a>
-      <a class="btn" href="#demo">Watch the demo</a>
-    </div>
-    <div class="pillars" role="list">
-      <span role="listitem">Local-first</span>
-      <span role="listitem">Screen-share-invisible</span>
-      <span role="listitem">Your own AI key</span>
-    </div>
-  </div>
-  <div class="stage">
-    <img class="primary-shot" src="images/home.png" width="940" fetchpriority="high"
-         alt="The BrainCue dashboard: primary actions, a capture-status row, and cards for what it can sit in on." />
-    <img class="float-shot" src="images/cue-card.png" loading="lazy"
-         alt="The floating Cue Card with a completed, cited answer." />
-  </div>
-  <div class="hero-base"></div>
-</div>
-
-<!-- ── DEMO ─────────────────────────────────────────────────── -->
-<section id="demo">
-  <div class="wrap">
-    <p class="eyebrow r"><span class="no">01</span> See it in action</p>
-    <h2 class="r">Watch a question become <em class="flair">a cited answer</em></h2>
-    <p class="lede r" style="margin-bottom:36px">
-      Every feature, end to end, captured from the running app — what it knows
-      before a call, what it does during one, what
-      survives afterwards, and why none of it leaves your machine.
-    </p>
-
-    <figure class="r">
-      <video controls preload="metadata" width="940" playsinline poster="images/home.png">
-        <source src="media/braincue-demo.mp4" type="video/mp4" />
-        Your browser can't play this video —
-        <a href="media/braincue-demo.mp4">download it instead</a>.
-      </video>
-      <figcaption><b>The demo</b> — every scene comes from the real app, against the sample data you can load with one click.</figcaption>
-    </figure>
-
-    <figure class="r">
-      <img src="media/cuecard-stream.gif" width="380" loading="lazy"
-           alt="The floating Cue Card: the interviewer's question is transcribed live, then a grounded, cited answer streams in." />
-      <figcaption><b>The moment that matters</b> — a question is heard, and a grounded, cited answer streams in.</figcaption>
-    </figure>
-
-    <figure class="r">
-      <img src="media/stealth-split.gif" width="940" loading="lazy"
-           alt="The same moment in two views: your screen shows the Cue Card over a video call; the other side's screen share shows the call with the app absent." />
-      <figcaption><b>The same moment, two views</b> — your screen has BrainCue; the shared screen (and any recording) has nothing.</figcaption>
-    </figure>
-
-    <figure class="r">
-      <img src="media/memory-loop.gif" width="940" loading="lazy"
-           alt="The memory loop: the call happens, you keep it, it proposes candidates, you approve them, and the next conversation knows — replacing a fact when it changes rather than believing both." />
-      <figcaption><b>It proposes. You decide.</b> — a conversation only becomes memory if you say so, one item at a time.</figcaption>
-    </figure>
-
-    <figure class="r">
-      <img src="media/grounding.gif" width="940" loading="lazy"
-           alt="Documents indexed on your machine; only the matching pieces plus the question are sent, and the answer in the Cue Card names its source." />
-      <figcaption><b>Your documents never leave</b> — only the matching lines do, and every answer says where it came from.</figcaption>
-    </figure>
-
-    <figure class="r">
-      <img src="media/activities.gif" width="940" loading="lazy"
-           alt="The eight activities: meeting or call, project discussion, interview, study or tutoring, personal, game, just me, something else." />
-      <figcaption><b>You pick what the conversation is</b> — never which mode to run.</figcaption>
-    </figure>
-
-    <div class="media-3 r">
+<main id="main">
+  <div class="hero" id="top">
+    <div class="wrap">
+      <span class="pill">BrainCue 3.0.0 · for Windows 10 and 11</span>
+      <h1>Your AI companion for live conversations</h1>
+      <p class="lead">BrainCue listens to the interview, meeting or live coding session you're in and shows you what to say, in a live bar that stays hidden from screen share. In an interview the answer appears when the question ends; in a meeting, when you ask.</p>
+      <div class="ctas">
+        <a class="btn primary" href="https://github.com/tpikachu/BrainCue/releases/latest"><svg aria-hidden="true"><use href="#i-download" /></svg>Download for Windows</a>
+        <a class="btn" href="https://github.com/tpikachu/BrainCue/tree/main/changelog">Release notes</a>
+      </div>
+      <ul class="facts">
+        <li>Free for now</li>
+        <li>Speech stays on your computer</li>
+        <li>Your own OpenAI or Claude key</li>
+      </ul>
       <figure>
-        <img src="media/format-switch.gif" loading="lazy" alt="Re-tell any answer as General or Technical — switched live from one chip." />
-        <figcaption><b>Re-tell it your way</b><br />General · Technical — one chip, nothing else to set</figcaption>
-      </figure>
-      <figure>
-        <img src="media/coding-solve.gif" loading="lazy" alt="A captured coding problem is solved in the Cue Card with an optimal solution and complexity analysis." />
-        <figcaption><b>Live coding rounds</b><br />optimal solution + complexity</figcaption>
-      </figure>
-      <figure>
-        <img src="media/grounded-answer.gif" loading="lazy" alt="An answer streaming into the Cue Card, built from the user's own résumé and the job description, with its sources named." />
-        <figcaption><b>Grounded in your story</b><br />your material · with its sources</figcaption>
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="images/home-dark.png" />
+          <img class="shot" src="images/home-light.png" width="2400" height="1520" alt="BrainCue's Home: start an interview, a meeting or a live coding session, your interviews with their next round, and your documents" />
+        </picture>
+        <figcaption>Pick what you're in, choose your documents, and start.</figcaption>
       </figure>
     </div>
   </div>
-</section>
 
-<!-- ── HOW IT WORKS ─────────────────────────────────────────── -->
-<section id="how">
-  <div class="wrap">
-    <p class="eyebrow r"><span class="no">02</span> How it works</p>
-    <h2 class="r">One pipeline, <em class="flair">four moves</em></h2>
-    <p class="lede r" style="margin-bottom:38px">
-      Everything BrainCue does is the same engine cycle. The activity you pick tunes the
-      thresholds — how eager it is, what it grounds in, and where the answer goes.
-    </p>
-    <div class="steps r">
-      <div class="step">
-        <span class="n">i.</span>
-        <h3>Listen</h3>
-        <p>System-audio loopback hears the call and the microphone hears you — both at once, kept apart, with the call's echo in your mic dropped. Transcribed live on your machine (Nemotron, no key, nothing leaves) or on your OpenAI key.</p>
+  <section class="alt" aria-labelledby="kinds-title">
+    <div class="wrap">
+      <div class="head center">
+        <p class="eyebrow">Start in a few clicks</p>
+        <h2 id="kinds-title">One app for the calls that matter</h2>
+        <p>Pick what you're in, choose your documents, and start. BrainCue answers from them: your résumé, your notes, the brief, the job description.</p>
       </div>
-      <div class="step">
-        <span class="n">ii.</span>
-        <h3>Decide</h3>
-        <p>Trigger policies watch for the moment worth answering — a question aimed at you, an action item, a summon. Quiet by default.</p>
-      </div>
-      <div class="step">
-        <span class="n">iii.</span>
-        <h3>Ground</h3>
-        <p>On-device retrieval pulls the relevant lines from <i>your</i> résumé, notes, and approved memories — only that context is sent out.</p>
-      </div>
-      <div class="step">
-        <span class="n">iv.</span>
-        <h3>Respond</h3>
-        <p>A cited answer streams into the screen-share-invisible Cue Card in one of two styles, General or Technical — the first word about two seconds after the question ends.</p>
+      <div class="kinds">
+        <a class="card" href="#interview">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg></span>
+          <h3>Interview</h3>
+          <p>Answers as the interviewer asks. Rounds kept together.</p>
+        </a>
+        <a class="card" href="#meeting">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 6" /></svg></span>
+          <h3>Meeting</h3>
+          <p>Answers when you ask: a key press or a typed question.</p>
+        </a>
+        <a class="card" href="#coding">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4" /></svg></span>
+          <h3>Live coding</h3>
+          <p>Screenshots solved step by step, problem by problem.</p>
+        </a>
+        <a class="card" href="#assessment">
+          <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" /></svg></span>
+          <h3>Online assessment</h3>
+          <p>No audio: you screenshot each question.</p>
+        </a>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- ── ACTIVITIES ───────────────────────────────────────────── -->
-<section id="activities">
-  <div class="wrap">
-    <p class="eyebrow r"><span class="no">03</span> One start flow</p>
-    <h2 class="r">You say what the call is. <em class="flair">Never which mode to run.</em></h2>
-    <p class="lede r" style="margin-bottom:36px">
-      One question opens every session — <i>what&rsquo;s this call?</i> Everything
-      else follows from the answer: what it listens to, when it speaks up, how it
-      frames you, and what shape its summary takes afterwards.
-    </p>
+  <section aria-label="How each kind of session works">
+    <div class="wrap">
+      <div class="row" id="interview">
+        <div class="text">
+          <p class="eyebrow">Interview</p>
+          <h2>The answer appears when the question ends</h2>
+          <p>BrainCue hears the interviewer's question and answers it from your documents, and prepares likely answers while you set up.</p>
+          <ul class="points">
+            <li><b>Rounds kept together.</b> An interview keeps its rounds together. Each round has a type, gets a summary when it ends, and the next round starts from it.</li>
+            <li><b>It remembers the round.</b> Within a round, every answer knows what was asked before and what you answered.</li>
+            <li><b>The transcript stays put.</b> Its last two lines sit at the bottom of the answer area, below the answer. Open it to read the whole call and answer any line the other side said.</li>
+          </ul>
+        </div>
+        <figure>
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="images/interview-answer-dark.png" />
+            <img class="shot" src="images/interview-answer-light.png" width="1400" height="1146" loading="lazy" alt="An interview answer: the line to say first, two sentences after it, the question it answers and the documents it came from, with the last two lines of the call underneath" />
+          </picture>
+          <figcaption>What to say, with the conversation pinned underneath.</figcaption>
+        </figure>
+      </div>
 
-    <div class="grid r">
-      <div class="card">
-        <h3>Meeting or call <span class="badge b-labs">Labs</span></h3>
-        <p class="who">A standup, a client call, a sync</p>
-        <p>Answers questions asked in the room, and surfaces context, action items, and decisions — only above a confidence threshold you set.</p>
+      <div class="row flip" id="meeting">
+        <div class="text">
+          <p class="eyebrow">Meeting</p>
+          <h2>It listens, and answers when you ask</h2>
+          <p>In a meeting BrainCue stays quiet until you want it. Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> and it answers what the other side said since its last answer, or type a question in the bar.</p>
+          <ul class="points">
+            <li><b>From your own notes.</b> Choose the agenda, the brief or your notes before you start, and the answer comes from them.</li>
+            <li><b>Screenshots too.</b> A slide or a question in the chat gets an answer to say right away.</li>
+          </ul>
+        </div>
+        <figure>
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="images/meeting-answer-dark.png" />
+            <img class="shot" src="images/meeting-answer-light.png" width="1400" height="1146" loading="lazy" alt="A meeting answer in the live bar: what was decided, who owns it and by when, with the last lines of the call underneath" />
+          </picture>
+          <figcaption>A work call, answered when asked.</figcaption>
+        </figure>
       </div>
-      <div class="card">
-        <h3>Project discussion <span class="badge b-labs">Labs</span></h3>
-        <p class="who">Work you talk about often</p>
-        <p>Recalls what was decided in earlier conversations about it, what is still open, and what just got committed to.</p>
+
+      <div class="row" id="coding">
+        <div class="text">
+          <p class="eyebrow">Live coding</p>
+          <h2>Problem by problem, in the order you say it</h2>
+          <p>Screenshot a coding problem and BrainCue opens it as a numbered problem. The first answer is something to say: the problem in your words, a question or two to ask, the approach, then the code with a line to say for each step.</p>
+          <ul class="points">
+            <li><b>Several problems, one session.</b> A later screenshot of the same problem, your code or an error goes to the right one; you can move it if it didn't.</li>
+            <li><b>The code changes only when you ask,</b> as a new version with the changed lines marked. Questions about the problem get a short answer to say.</li>
+            <li><b>Keys that leave the editor alone.</b> None of them takes focus, so your cursor stays in the interviewer's editor.</li>
+          </ul>
+        </div>
+        <figure>
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="images/coding-solve-dark.png" />
+            <img class="shot" src="images/coding-solve-light.png" width="1400" height="1146" loading="lazy" alt="A first solve in live coding: the problem in your words, a question to ask, the approach, and the code with a line to say for each step" />
+          </picture>
+          <figcaption>The first answer: what to say, then the code.</figcaption>
+        </figure>
       </div>
-      <div class="card">
-        <h3>Interview <span class="badge b-ship">Shipped</span></h3>
-        <p class="who">You&rsquo;re the candidate</p>
-        <p>Hears each question — including the follow-up that only says &ldquo;and your role there?&rdquo; — and streams a grounded answer cue into the Cue Card, General or Technical, framed as you.</p>
-      </div>
-      <div class="card">
-        <h3>Study or tutoring <span class="badge b-labs">Labs</span></h3>
-        <p class="who">You&rsquo;re learning something</p>
-        <p>Pulls up the part of your own material that bears on what was just said. Full voice dialogue and drills are still to come.</p>
-      </div>
-      <div class="card">
-        <h3>Personal <span class="badge b-labs">Labs</span></h3>
-        <p class="who">A landlord, a bank, a doctor</p>
-        <p>Keeps the background straight across a long-running thing in your life, and catches what you agreed to.</p>
-      </div>
-      <div class="card">
-        <h3>Game &middot; Just me <span class="badge b-labs">Labs</span></h3>
-        <p class="who">Playing, or thinking out loud</p>
-        <p>An ambient presence that stays out of the way — behind deterministic gates, quiet hours, and a hard spend cap.</p>
+
+      <figure class="wide">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="images/coding-v2-dark.png" />
+          <img class="shot" src="images/coding-v2-light.png" width="2320" height="1146" loading="lazy" alt="Live coding with two problems: what to say now for problem 2, and problem 1's code at version 2 with its six changed lines marked and a line to say for each step while you type" />
+        </picture>
+        <figcaption>Two problems in one session: what to say now, the code with its changed lines, and what to say while you type.</figcaption>
+      </figure>
+
+      <div class="row flip spaced" id="assessment">
+        <div class="text">
+          <p class="eyebrow">Online assessment</p>
+          <h2>No audio. You screenshot each question.</h2>
+          <p>An online assessment captures no sound. Take a screenshot of the question with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> for an area or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F6</kbd> for the whole screen, and BrainCue solves it in the language you chose.</p>
+          <ul class="points">
+            <li><b>A long question is fine.</b> Up to 6 screenshots make one question. As in live coding, the answer waits until you press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>, so you can take a few first.</li>
+            <li><b>Part of it cut off?</b> BrainCue takes the most likely task from what it can see, and says what it assumed.</li>
+          </ul>
+        </div>
+        <figure class="stack">
+          <!-- The picker draws itself the same in both themes: one picture. -->
+          <img class="shot" src="images/area-picker.png" width="2000" height="1200" loading="lazy" alt="The screenshot area picker drawn over a coding question in a browser" />
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="images/assessment-setup-dark.png" />
+            <img class="shot" src="images/assessment-setup-light.png" width="2400" height="1520" loading="lazy" alt="The Online assessment setup: a language, and the line No audio in an assessment: you screenshot each question" />
+          </picture>
+          <figcaption>Pick an area of the screen; an assessment needs only its language.</figcaption>
+        </figure>
       </div>
     </div>
+  </section>
 
-    <p class="lede r" style="margin-top:34px">
-      Underneath, these run three engine modes over one pipeline. The mode is
-      <b>derived, never chosen</b> — picking a mode <i>and</i> a category was the
-      same question asked twice, and the two answers could disagree.
-    </p>
-  </div>
-</section>
-
-<!-- ── MEMORY ───────────────────────────────────────────────── -->
-<section id="memory">
-  <div class="wrap">
-    <p class="eyebrow r"><span class="no">04</span> Continuity</p>
-    <h2 class="r">The tenth standup knows about <em class="flair">the previous nine</em></h2>
-    <p class="lede r" style="margin-bottom:36px">
-      A <b>Space</b> is one recurring context — <i>Tuesday standup</i>,
-      <i>Senior engineer &middot; Acme</i>, <i>House move</i> — holding the
-      documents that ground it. It is also where a conversation is kept. When a
-      session ends you choose whether to keep it, and where. With no Space,
-      nothing is summarised and nothing is remembered: it helped live, and leaves
-      only its transcript.
-    </p>
-
-    <div class="grid r" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
-      <div class="card">
-        <h3>Session summary <span class="badge b-ship">On by default</span></h3>
-        <p class="who">What that conversation <i>was</i></p>
-        <p>
-          &ldquo;Phase two is blocked on renewal pricing. Priya is chasing legal.&rdquo;
-          Written in a shape that fits the activity — a meeting leaves decisions and
-          action items; an interview leaves what they asked and what you claimed.
-          Filed into its Space, retrievable by the next conversation there, and
-          deleted with its session.
-        </p>
+  <section class="alt" id="privacy" aria-labelledby="privacy-title">
+    <div class="wrap">
+      <div class="head center">
+        <p class="eyebrow">Private by design</p>
+        <h2 id="privacy-title">Hidden from screen share</h2>
+        <p>The live bar is excluded from screen capture. If Windows ever lets it into a capture, BrainCue tells you and pauses answers on screen.</p>
       </div>
-      <div class="card">
-        <h3>Long-term memory <span class="badge b-soon">Off until you allow it</span></h3>
-        <p class="who">What is true about <i>you</i></p>
-        <p>
-          &ldquo;Never commits to dates in standup.&rdquo; A standing claim about a
-          person — and a wrong one would be repeated forever, so nothing is ever
-          remembered silently. Memories are <b>proposed</b> after a session and only
-          the ones you approve are ever recalled. Editable and deletable, one at a time.
-        </p>
+      <figure>
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="images/bar-dark.png" />
+          <img class="shot bar-shot" src="images/bar-light.png" width="1844" height="132" loading="lazy" alt="The live bar collapsed to a slim dock: the session time, the first line of a prepared answer, and its buttons, with Hidden on" />
+        </picture>
+        <figcaption>A slim dock that expands for answers and sticks to the screen edge.</figcaption>
+      </figure>
+      <div class="trio">
+        <div class="card">
+          <h3>Speech stays on your computer</h3>
+          <p>Transcription runs locally after a one-time download of about 464 MB. The audio never leaves your computer. If your computer can't keep up with both sides, it transcribes only the other side and says so.</p>
+        </div>
+        <div class="card">
+          <h3>Bring your own key</h3>
+          <p>Use OpenAI, Claude, or both, and choose which model does each job. Only the question and the context needed to answer it go to the AI provider you chose, using your own key. Settings estimates what you have spent this month.</p>
+        </div>
+        <div class="card">
+          <h3>Your data stays here</h3>
+          <p>Your documents and sessions are stored on your computer. BrainCue updates itself when you restart or quit, never during a session.</p>
+        </div>
       </div>
     </div>
+  </section>
 
-    <figure class="r" style="margin:38px 0 0">
-      <img src="images/memory-review.png" loading="lazy" style="border-radius:var(--radius);border:1px solid var(--hairline)"
-           alt="The Memory page: three suggestions from a single standup, each tagged with the Space it came from and its confidence, each waiting on Approve or Reject." />
-      <figcaption style="color:var(--ink-faint);font-size:13.5px;margin-top:12px;text-align:center">
-        What one kept conversation proposed. Nothing here is recalled until you press Approve.
-      </figcaption>
-    </figure>
+  <section aria-labelledby="keys-title">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow">Keys</p>
+        <h2 id="keys-title">Everything from the keyboard</h2>
+        <p>None of these keys takes focus, so the window you're typing in keeps it. Every key can be changed in Settings.</p>
+      </div>
+      <table class="keys">
+        <thead><tr><th scope="col">Keys</th><th scope="col">What they do</th></tr></thead>
+        <tbody>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd></td><td>Answer right away: what the other side said since the last answer, or the screenshots you took.</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd></td><td>Screenshot an area.</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F6</kbd></td><td>Screenshot the whole screen.</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd> with the arrows</td><td>In live coding: scroll the code and switch problems.</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd> with <kbd>Enter</kbd> or <kbd>Backspace</kbd></td><td>In live coding: write the next version, or cancel.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 
-    <p class="lede r" style="margin-top:34px">
-      Two promises, two defaults, two switches. Turning memory off means unused,
-      not deleted — re-enable it and what you approved comes back intact.
-    </p>
-  </div>
-</section>
-
-<section id="why">
-  <div class="wrap">
-    <p class="eyebrow r"><span class="no">05</span> Why BrainCue</p>
-    <h2 class="r">Things a cloud assistant <em class="flair">structurally can't do</em></h2>
-    <div class="feat r" style="margin-top:34px">
-      <div>
-        <h3>🎙️ Hears the real conversation</h3>
-        <p>System-audio loopback puts it inside your actual calls; the microphone hears you at the same time. Questions come only from the other side, your own words stay in the transcript, and the call's echo in your mic is dropped.</p>
+  <section class="alt" id="install" aria-labelledby="install-title">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow">Install</p>
+        <h2 id="install-title">Up and running in a few minutes</h2>
       </div>
-      <div>
-        <h3>🪟 Invisible to screen sharing</h3>
-        <p>The Cue Card is always-on-top for you and excluded from screen capture and recording for everyone else — OS-level window affinity, not a trick.</p>
-      </div>
-      <div>
-        <h3>💡 Grounded in your documents</h3>
-        <p>Answers are retrieved from <i>your</i> résumé, job descriptions, and notes by on-device search — and it says when it doesn't know instead of inventing.</p>
-      </div>
-      <div>
-        <h3>🖥️ Transcribes on your machine</h3>
-        <p>Download a speech model once (NVIDIA Nemotron on sherpa-onnx, about 700 MB) and live transcription runs on-device: no audio leaves, no key needed for it, and the first cue arrives in about two seconds. Or keep OpenAI's cloud transcription — your choice in Settings.</p>
-      </div>
-      <div>
-        <h3>🧠 Memory you approve</h3>
-        <p>It can remember across sessions, but nothing is kept silently — memories are proposed, and only ones you approve are ever recalled. Correct or forget any of them.</p>
-      </div>
-      <div>
-        <h3>🔒 Local-first, bring your own key</h3>
-        <p>Data lives in a local database. Answers can come from OpenAI, Anthropic, Google, Groq or OpenRouter — pick a model per task. Every key is encrypted by the OS keychain and never leaves the main process; the UI only ever learns whether one exists.</p>
+      <div class="install">
+        <ol class="steps">
+          <li><div><b>Download</b> <code>BrainCue_3.0.0_x64-setup.exe</code> from the <a href="https://github.com/tpikachu/BrainCue/releases/latest">latest release</a>.</div></li>
+          <li><div><b>Run it.</b> It installs for your Windows account only and asks for no administrator rights. The installer shows the BrainCue licence before it installs.
+            <p class="warn">The installer isn't code-signed, so Windows may show a SmartScreen warning: choose "More info", then "Run anyway".</p></div></li>
+          <li><div><b>Open BrainCue,</b> add your OpenAI or Claude key in Settings, and let it get the speech model (about 464 MB, once). Then start a session.</div></li>
+        </ol>
+        <div class="card side">
+          <h3>What it runs on</h3>
+          <p>64-bit Windows 11, and Windows 10 from version 2004.</p>
+          <h3>Coming from BrainCue 2</h3>
+          <p>BrainCue 3 is a new app, rebuilt from the ground up. It installs beside BrainCue 2 and starts fresh: nothing is carried over, and your BrainCue 2 data stays where it is. BrainCue 2 keeps working but no longer receives updates. The two share some shortcuts, so close BrainCue 2 before you start a BrainCue 3 session.</p>
+        </div>
       </div>
     </div>
+  </section>
 
-    <div class="callout r" style="margin-top:36px">
-      ⚠️ <b>Use only where AI assistance is permitted.</b> Your data stays on your machine;
-      only the retrieved context and the current moment of conversation are sent to your AI provider.
+  <section aria-labelledby="free-title">
+    <div class="wrap">
+      <div class="two">
+        <div class="card">
+          <p class="eyebrow">Free for now</p>
+          <h3 id="free-title">Free today, paid later</h3>
+          <ul>
+            <li>BrainCue 3 is free today and will become a paid app later. When that happens, this version stops working and asks you to update. Your interviews, documents and settings stay on your computer.</li>
+            <li>You will be told first: a notice appears on Home and in Settings before the change.</li>
+            <li>To know, BrainCue reads a public page on GitHub when it starts and about every 90 minutes. It sends nothing about you.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Known limits</p>
+          <h3>What 3.0.0 doesn't do yet</h3>
+          <ul>
+            <li>The first sentence of an answer arrives about 2.4 s after the question ends; the target is 1.5 s.</li>
+            <li>Live coding is new, and which problem a screenshot belongs to is the AI's best guess; move it if it's wrong.</li>
+            <li>Capturing the call's sound and your microphone was tested with simulated devices only. If a transcript stays empty or misses a side, please <a href="https://github.com/tpikachu/BrainCue/issues">tell us</a>.</li>
+            <li>Windows only for now.</li>
+          </ul>
+        </div>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- ── A LOOK INSIDE ────────────────────────────────────────── -->
-<section id="tour">
-  <div class="wrap">
-    <p class="eyebrow r"><span class="no">06</span> A look inside</p>
-    <h2 class="r">The whole app, <em class="flair">not just the highlight reel</em></h2>
-    <div class="gallery r" style="margin-top:34px">
-      <figure>
-        <img src="images/start-flow.png" loading="lazy" alt="The start flow: one question about what the call is, the Space it belongs to, what to listen to, and a panel listing exactly what will be captured and sent." />
-        <figcaption><b>Start flow</b> — what will be captured, stated before anything starts</figcaption>
-      </figure>
-      <figure>
-        <img src="images/library.png" loading="lazy" alt="The Library: the active profile's Spaces and the indexed documents that ground every answer." />
-        <figcaption><b>Library</b> — Spaces, and the documents that ground answers</figcaption>
-      </figure>
-      <figure>
-        <img src="images/new-space.png" loading="lazy" alt="The New Space dialog, open on the activity picker: meeting, project discussion, interview, study, personal, game, just me, something else." />
-        <figcaption><b>New Space</b> — you say what the conversation is, not which mode to run</figcaption>
-      </figure>
-      <figure>
-        <img src="images/tailored-resume.png" loading="lazy" alt="The New Space dialog with a job description pasted in, and an offer to tailor the résumé to that role appearing beneath it." />
-        <figcaption><b>Tailoring</b> — offered by the job description, kept with that Space</figcaption>
-      </figure>
-      <figure>
-        <img src="images/documents.png" loading="lazy" alt="The Library's Documents tab: the indexed material behind every answer." />
-        <figcaption><b>Documents</b> — indexed on this machine, never uploaded</figcaption>
-      </figure>
-      <figure>
-        <img src="images/memory.png" loading="lazy" alt="The Memory page: two independent switches — conversation summaries, on by default, and long-term memory about you, off until allowed — above a queue filterable by Space." />
-        <figcaption><b>Memory</b> — two switches, and a queue you control</figcaption>
-      </figure>
-      <figure>
-        <img src="images/cue-card.png" loading="lazy" alt="The Cue Card overlay with a completed, cited answer." />
-        <figcaption><b>Cue Card</b> — always on top for you, invisible in the share</figcaption>
-      </figure>
-      <figure>
-        <img src="images/save-prompt.png" loading="lazy" alt="The prompt shown when a call ends: keep this conversation, and which Space it belongs to." />
-        <figcaption><b>When it ends</b> — one decision: keep it, and where</figcaption>
-      </figure>
-      <figure>
-        <img src="images/sessions.png" loading="lazy" alt="The Sessions list: every past session with its transcript and report." />
-        <figcaption><b>Sessions</b> — transcripts and reports, kept locally</figcaption>
-      </figure>
-      <figure>
-        <img src="images/meeting-report.png" loading="lazy" alt="A meeting report: summary, decisions, action items and open questions, quoted from the transcript." />
-        <figcaption><b>Meeting report</b> — decisions and actions, quoted from what was said</figcaption>
-      </figure>
-      <figure>
-        <img src="images/insights.png" loading="lazy" alt="Insights: trends across sessions." />
-        <figcaption><b>Insights</b> — how you're doing across sessions</figcaption>
-      </figure>
-      <figure>
-        <img src="images/settings.png" loading="lazy" alt="Settings: the OS-encrypted API key, model presets per task, and Privacy Mode." />
-        <figcaption><b>Settings</b> — your key, your models, Privacy Mode</figcaption>
-      </figure>
-      <figure>
-        <img src="images/privacy.png" loading="lazy" alt="The Privacy Mode card in Settings: window content protection, on by default." />
-        <figcaption><b>Privacy Mode</b> — excluded from screen capture, on by default</figcaption>
-      </figure>
-      <figure>
-        <img src="images/help.png" loading="lazy" alt="The in-app Help page." />
-        <figcaption><b>Help</b> — the reference, in the app rather than a wiki</figcaption>
-      </figure>
+  <section class="alt cta-end" aria-labelledby="end-title">
+    <div class="wrap">
+      <h2 id="end-title">Try it on your next call</h2>
+      <p>BrainCue 3.0.0 for Windows 10 and 11. Free to download and use.</p>
+      <div class="ctas">
+        <a class="btn primary" href="https://github.com/tpikachu/BrainCue/releases/latest"><svg aria-hidden="true"><use href="#i-download" /></svg>Download for Windows</a>
+        <a class="btn" href="https://github.com/tpikachu/BrainCue/tree/main/changelog">Release notes</a>
+      </div>
     </div>
-  </div>
-</section>
-
-<!-- ── DOWNLOAD ─────────────────────────────────────────────── -->
-<section id="download">
-  <div class="wrap">
-    <p class="eyebrow r"><span class="no">07</span> Get it</p>
-    <h2 class="r">BrainCue 3 for Windows</h2>
-    <p class="lede r">
-      BrainCue 3 for Windows will be available here at launch. Until then,
-      the release notes for every version are in the changelog.
-    </p>
-    <div class="cta r" style="justify-content:flex-start; margin:24px 0 0">
-      <a class="btn primary" href="https://github.com/tpikachu/BrainCue/tree/main/changelog">Release notes</a>
-      <a class="btn" href="https://github.com/tpikachu/BrainCue/releases">Releases</a>
-    </div>
-
-  </div>
-</section>
+  </section>
+</main>
 
 <footer>
   <div class="wrap">
-    <div class="footlinks">
-      <a href="https://github.com/tpikachu/BrainCue">GitHub</a>
-      <a href="https://github.com/tpikachu/BrainCue/releases">Releases</a>
+    <p>Designed and built by tpikachu. © 2026 tpikachu. All rights reserved.</p>
+    <nav aria-label="More">
+      <a href="https://github.com/tpikachu/BrainCue/releases/latest">Download</a>
       <a href="https://github.com/tpikachu/BrainCue/tree/main/changelog">Release notes</a>
-      <a href="https://github.com/tpikachu/BrainCue/issues">Issues</a>
-    </div>
-    <div>Local-first · Bring your own AI key</div>
+      <a href="https://github.com/tpikachu/BrainCue/issues">Report a problem</a>
+      <a href="https://github.com/tpikachu/BrainCue/security/advisories/new">Report a security problem</a>
+      <a href="https://github.com/tpikachu/BrainCue/blob/main/LICENSE.md">Licence</a>
+    </nav>
   </div>
 </footer>
-
-<script>
-  // Scroll reveal — pure enhancement: without JS (or with reduced motion)
-  // everything is simply visible.
-  (function () {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
-      document.querySelectorAll('.r').forEach(function (el) { el.classList.add('in'); });
-      return;
-    }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-      });
-    }, { rootMargin: '0px 0px -8% 0px' });
-    document.querySelectorAll('.r').forEach(function (el) { io.observe(el); });
-  })();
-</script>
-
 </body>
 </html>
