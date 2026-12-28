@@ -129,7 +129,7 @@ One file per version in [`changelog/`](changelog/), from 0.1.0 in June 2026 to t
 
 - 🎧 Audio is transcribed on your computer and is never uploaded.
 - 📁 Your documents and sessions are stored on your computer.
-- ✉️ Only the question and the context needed to answer it go to the AI provider you chose, using your own key.
+- ✉️ The AI provider you chose gets the question and the context needed to answer it, and a round's transcript when it ends, to write its summary. All of it with your own key.
 
 ## 💬 Feedback
 
